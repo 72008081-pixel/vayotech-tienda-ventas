@@ -1,1034 +1,1560 @@
 "use strict";
 
-const WHATSAPP = "51933685462";
+const WHATSAPP_MAIN = "51933685462";
+const DELIVERY_CUSCO_FEE = 3;
 
-// CATÁLOGO Y STOCK OFICIAL VAYOTECH CUSCO
-// Sincronizado con inventario físico (20 unidades en stock) y publicaciones de modelos KZ
-const PRODUCTS = [
-  // ==========================================
-  // PRODUCTOS EN STOCK PARA VENTA INMEDIATA (20 UNIDADES)
-  // ==========================================
-  {
-    id: "edx-pro",
-    name: "KZ EDX Pro",
-    category: "audifonos",
-    categoryLabel: "Audífonos In-Ear HiFi",
-    price: 39,
-    stock: 5,
-    image: "images/kz_edx_pro.jpg",
-    altImage: "images/kz_edx_pro_alt.jpg",
-    badge: "Destacado · 5 disponibles",
-    description: "Sonido potente y definido con driver magnético dual de 10mm. Graves contundentes, agudos cristalinos y cable desmontable con micrófono HD para gaming y música.",
-    features: [
-      "Driver dinámico dual de 10mm de alto rendimiento",
-      "Cable desmontable trenzado Pin C con micrófono HD",
-      "Aislamiento de ruido pasivo de hasta 26dB",
-      "Ideal para gaming (Free Fire, Warzone, Dota 2) y música diaria"
-    ],
-    status: "stock"
-  },
-  {
-    id: "edx-pro-x",
-    name: "KZ EDX Pro X",
-    category: "audifonos",
-    categoryLabel: "Audífonos In-Ear HiFi",
-    price: 45,
-    stock: 1,
-    image: "images/kz_edx_pro_x.jpg",
-    altImage: "images/kz_edx_pro_x_alt.jpg",
-    badge: "¡Última unidad!",
-    description: "La evolución del legendario EDX Pro con cámara acústica optimizada, respuesta de agudos más detallada y diafragma acústico superlineal.",
-    features: [
-      "Driver dinámico superlineal de nueva generación",
-      "Cámara acústica optimizada para mayor claridad",
-      "Cable libre de oxígeno desmontable con micrófono",
-      "Diseño ergonómico ultraligero y muy cómodo"
-    ],
-    status: "stock"
-  },
-  {
-    id: "edx-lite",
-    name: "KZ EDX Lite",
-    category: "audifonos",
-    categoryLabel: "Audífonos In-Ear HiFi",
-    price: 27,
-    stock: 2,
-    image: "images/kz_edx_lite.jpg",
-    altImage: "images/kz_edx_lite_alt.jpg",
-    badge: "2 disponibles",
-    description: "Rendimiento acústico puro a un precio imbatible. Sonido equilibrado y natural, perfecto para clases, oficina, estudio y viajes diarios.",
-    features: [
-      "Driver dinámico de alta fidelidad sin distorsión",
-      "Estructura liviana y confortable para horas de uso",
-      "Cable desmontable Pin C con micrófono para llamadas",
-      "Excelente definición en voces e instrumentos"
-    ],
-    status: "stock"
-  },
-  {
-    id: "pisces",
-    name: "KZ Pisces 2DD Type-C",
-    category: "audifonos",
-    categoryLabel: "Audífonos In-Ear Type-C",
-    price: 65,
-    stock: 1,
-    image: "images/kz_pisces.jpg",
-    altImage: "images/kz_pisces_alt.jpg",
-    badge: "¡Última unidad!",
-    description: "Doble driver dinámico en configuración coaxial con conector Type-C nativo y chip DAC digital integrado. Conéctalo directo a tu celular sin adaptadores.",
-    features: [
-      "Conector USB Type-C directo con chip DAC integrado",
-      "Configuración dual driver dinámico (2DD)",
-      "Sonido inmersivo con bajo profundo y sub-graves limpios",
-      "Micrófono HD y botones de control multimedia"
-    ],
-    status: "stock"
-  },
-  {
-    id: "cable-silver",
-    name: "Cable KZ Silver Type-C",
-    category: "cables",
-    categoryLabel: "Cables & Repuestos",
-    price: 30,
-    stock: 3,
-    image: "images/kz_cable_silver.jpg",
-    altImage: "images/kz_cable_silver_alt.jpg",
-    badge: "3 disponibles",
-    description: "Cable plateado de alta pureza con conexión Type-C directa para celulares modernos sin jack de 3.5mm. Conectores Pin C compatibles con la mayoría de modelos KZ.",
-    features: [
-      "Conector directo Type-C digital sin adaptadores",
-      "Conectores Pin C (0.75mm/0.78mm) para audífonos KZ",
-      "Trenzado bañado en plata de baja impedancia acústica",
-      "Micrófono integrado para llamadas y llamadas de voz"
-    ],
-    status: "stock"
-  },
-  {
-    id: "adaptador",
-    name: "Cable Adaptador Jack 3.5 mm a Type-C",
-    category: "accesorios",
-    categoryLabel: "Adaptadores & DAC",
-    price: 10,
-    stock: 5,
-    image: "images/kz_adaptador.jpg",
-    altImage: "images/kz_adaptador_alt.jpg",
-    badge: "5 disponibles",
-    description: "Adaptador conversor de Jack hembra 3.5 mm a conector macho Type-C. Permite conectar cualquier audífono convencional a celulares, laptops y tablets modernas.",
-    features: [
-      "Entrada Jack hembra 3.5 mm universal",
-      "Salida USB Type-C compatible con Android, iOS y PC",
-      "Chip decodificador para transmisión de sonido limpia",
-      "Cable trenzado reforzado y conectores compactos"
-    ],
-    status: "stock"
-  },
-  {
-    id: "estuche",
-    name: "KZ Estuche Rígido para Audífonos",
-    category: "accesorios",
-    categoryLabel: "Estuches & Protección",
-    price: 12,
-    stock: 3,
-    image: "images/kz_estuche.jpg",
-    altImage: "images/kz_estuche_alt.jpg",
-    badge: "3 disponibles",
-    description: "Funda rígida de material EVA de alta resistencia con cierre de cremallera y bolsillo interior de malla. Protege tus audífonos de golpes, caídas y suciedad.",
-    features: [
-      "Material EVA rígido anti-impacto y resistente al agua",
-      "Bolsillo interno de malla para cables y adaptadores",
-      "Cierre de cremallera suave de alta durabilidad",
-      "Formato compacto ideal para llevar en el bolsillo o mochila"
-    ],
-    status: "stock"
-  },
-
-  // ==========================================
-  // CATÁLOGO COMPLETO KZ (DISPONIBLES POR ENCARGO / RESERVA)
-  // ==========================================
-  {
-    id: "castor",
-    name: "KZ Castor (Harman Target / Bass Edition)",
-    category: "audifonos",
-    categoryLabel: "Audífonos In-Ear HiFi",
-    price: 65,
-    stock: 0,
-    image: "images/kz_castor.jpg",
-    altImage: "images/kz_castor_alt.jpg",
-    badge: "Catálogo / Por encargo",
-    description: "Diseño acústico innovador con doble driver dinámico y 4 micro-switches físicos de ecualización para personalizar bajos, medios y agudos a tu gusto.",
-    features: [
-      "Doble driver dinámico apilado (10mm + 8mm)",
-      "4 interruptores de ajuste acústico (16 perfiles sonoros)",
-      "Curva de afinación Harman Target de alta fidelidad",
-      "Cuerpo ergonómico de resina con placa de aleación"
-    ],
-    status: "catalog"
-  },
-  {
-    id: "castor-pro",
-    name: "KZ Castor Pro (Bass Edition)",
-    category: "audifonos",
-    categoryLabel: "Audífonos In-Ear HiFi",
-    price: 85,
-    stock: 0,
-    image: "images/kz_castor_pro.jpg",
-    altImage: "images/kz_castor_pro_alt.jpg",
-    badge: "Catálogo / Por encargo",
-    description: "La versión Pro del aclamado Castor, con diafragmas bio-celulosa de 2da generación y respuesta de frecuencia extendida para audiófilos exigentes.",
-    features: [
-      "Drivers duales de 2da generación de ultra resolución",
-      "Switches físicos de afinación acústica en placa frontal",
-      "Separación instrumental superior y microdetalles audiófilos",
-      "Cable desmontable bañado en plata Pin C"
-    ],
-    status: "catalog"
-  },
-  {
-    id: "vader",
-    name: "KZ Vader Flagship (3DD)",
-    category: "audifonos",
-    categoryLabel: "Audífonos In-Ear HiFi",
-    price: 90,
-    stock: 0,
-    image: "images/kz_vader.jpg",
-    altImage: "images/kz_vader_alt.jpg",
-    badge: "Catálogo / Por encargo",
-    description: "Tope de línea con triple driver dinámico de 8mm independientes para graves demoledores, medios transparentes y agudos ultra precisos.",
-    features: [
-      "Configuración triple driver dinámico (3DD independientes)",
-      "Interruptores de afinación acústica profesional",
-      "Placa frontal metálica mecanizada en CNC",
-      "Escena sonora amplia y espacial de nivel profesional"
-    ],
-    status: "catalog"
-  },
-  {
-    id: "zsn-pro-2",
-    name: "KZ ZSN Pro 2",
-    category: "audifonos",
-    categoryLabel: "Audífonos In-Ear HiFi",
-    price: 75,
-    stock: 0,
-    image: "images/kz_zsn_pro_2.jpg",
-    altImage: "images/kz_zsn_pro_2_alt.jpg",
-    badge: "Catálogo / Por encargo",
-    description: "Arquitectura híbrida clásica KZ (1 Driver Dinámico + 1 Armadura Balanceada 30095) refinada para un sonido más detallado, cálido y musical.",
-    features: [
-      "Configuración híbrida 1BA + 1DD de precisión",
-      "Armadura balanceada 30095 de respuesta ultra rápida",
-      "Placa frontal de aleación de zinc de lujo",
-      "Cable trenzado desmontable Pin C con micrófono"
-    ],
-    status: "catalog"
-  },
-  {
-    id: "duonic",
-    name: "KZ Duonic",
-    category: "audifonos",
-    categoryLabel: "Audífonos In-Ear HiFi",
-    price: 110,
-    stock: 0,
-    image: "images/kz_duonic.jpg",
-    altImage: "images/kz_duonic_alt.jpg",
-    badge: "Catálogo / Por encargo",
-    description: "Monitor intraaural de alta gama diseñado para músicos, productores y audiófilos, con resolución sonora de estudio y máxima dinámica.",
-    features: [
-      "Drivers duales balanceados de precisión quirúrgica",
-      "Crossover pasivo electrónico de 2 vías",
-      "Chasis ergonómico de aleación aeroespacial",
-      "Cable audiófilo trenzado de cobre de alta pureza"
-    ],
-    status: "catalog"
-  },
-  {
-    id: "az09",
-    name: "KZ AZ09 Bluetooth 5.2 TWS",
-    category: "tws",
-    categoryLabel: "Módulos Bluetooth TWS",
-    price: 89,
-    stock: 0,
-    image: "images/kz_az09.jpg",
-    altImage: "images/kz_az09_alt.jpg",
-    badge: "Catálogo / Por encargo",
-    description: "Convierte tus audífonos KZ con conector Pin C en auriculares True Wireless sin cables. Gancho ergonómico que no se cae ni al entrenar.",
-    features: [
-      "Bluetooth 5.2 con modo juego de ultra baja latencia",
-      "Compatible con todos los modelos KZ Pin C",
-      "Hasta 6 horas continuas por carga + estuche portátil",
-      "Micrófonos HD con reducción de ruido ambiental"
-    ],
-    status: "catalog"
-  },
-  {
-    id: "az10",
-    name: "KZ AZ10 Bluetooth Hi-Fi TWS",
-    category: "tws",
-    categoryLabel: "Módulos Bluetooth TWS",
-    price: 99,
-    stock: 0,
-    image: "images/kz_az10.jpg",
-    altImage: "images/kz_az10.jpg",
-    badge: "Catálogo / Por encargo",
-    description: "Módulos inalámbricos TWS de alto rendimiento con 3 modos de audio (Modo Música Hi-Fi, Modo Gaming y Modo Espacial). Transmisión AAC/SBC estable.",
-    features: [
-      "Chip Bluetooth de alta definición con 3 modos de sonido",
-      "Modo espacial 3D para una experiencia inmersiva",
-      "Estuche de carga con batería de gran autonomía",
-      "Ganchos anatómicos de silicona suave hipoalergénica"
-    ],
-    status: "catalog"
-  },
-  {
-    id: "gale",
-    name: "KZ Gale Metal Edition",
-    category: "audifonos",
-    categoryLabel: "Audífonos In-Ear HiFi",
-    price: 50,
-    stock: 0,
-    image: "images/kz_gale.jpg",
-    altImage: "images/kz_gale_alt.jpg",
-    badge: "Catálogo / Por encargo",
-    description: "Sonido equilibrado y natural con chasis metálico robusto. Excelente posicionamiento espacial para gaming y voces claras en llamadas.",
-    features: [
-      "Cuerpo de aleación metálica premium y resistente",
-      "Driver dinámico de alta resolución acústica",
-      "Micrófono omnidireccional HD con botón de control",
-      "Almohadillas de silicona acústica aislantes"
-    ],
-    status: "catalog"
-  },
-  {
-    id: "dqs",
-    name: "KZ DQS HiFi Semi-Abierto",
-    category: "audifonos",
-    categoryLabel: "Audífonos In-Ear HiFi",
-    price: 60,
-    stock: 0,
-    image: "images/kz_dqs.jpg",
-    altImage: "images/kz_dqs_alt.jpg",
-    badge: "Catálogo / Por encargo",
-    description: "Diseño acústico semi-abierto con rejilla posterior que reduce la fatiga auditiva y entrega un escenario sonoro espacioso, ventilado y muy natural.",
-    features: [
-      "Cámara acústica semi-abierta con rejilla metálica",
-      "Driver magnético de respuesta de frecuencia amplia",
-      "Graves controlados y definidos sin retumbos",
-      "Cable desmontable trenzado Pin C"
-    ],
-    status: "catalog"
-  },
-  {
-    id: "edx-pro-2",
-    name: "KZ EDX Pro 2",
-    category: "audifonos",
-    categoryLabel: "Audífonos In-Ear HiFi",
-    price: 55,
-    stock: 0,
-    image: "images/kz_edx_pro_2.jpg",
-    altImage: "images/kz_edx_pro_2_alt.jpg",
-    badge: "Catálogo / Por encargo",
-    description: "Segunda generación del clásico EDX Pro, con circuitos magnéticos duales mejorados y un acabado estético aún más elegante y ergonómico.",
-    features: [
-      "Circuito magnético dual de 2da generación",
-      "Diseño frontal de resina de alta densidad y aleación",
-      "Sonido enérgico ideal para EDM, Trap, Rock y Pop",
-      "Micrófono con control multimedia integrado"
-    ],
-    status: "catalog"
-  },
-  {
-    id: "cable-cobre",
-    name: "Cable KZ de Cobre OFC",
-    category: "cables",
-    categoryLabel: "Cables & Repuestos",
-    price: 15,
-    stock: 0,
-    image: "images/kz_cable_cobre.jpg",
-    altImage: "images/kz_cable_cobre_alt.jpg",
-    badge: "Catálogo / Por encargo",
-    description: "Cable original de repuesto trenzado con hilos de cobre libre de oxígeno (OFC). Conectores Pin C y Jack estándar de 3.5mm chapado en oro.",
-    features: [
-      "Hilos de cobre OFC de alta pureza y baja distorsión",
-      "Conector Jack 3.5 mm estándar bañado en oro",
-      "Conectores Pin C (0.75mm/0.78mm)",
-      "Micrófono HD integrado para llamadas"
-    ],
-    status: "catalog"
-  },
-  {
-    id: "cable-m2",
-    name: "Cable KZ M2 Type-C / Jack DSP",
-    category: "cables",
-    categoryLabel: "Cables & Repuestos",
-    price: 49,
-    stock: 0,
-    image: "images/kz_cable_m2.jpg",
-    altImage: "images/kz_cable_m2_alt.jpg",
-    badge: "Catálogo / Por encargo",
-    description: "Cable audiófilo avanzado con procesador de señal digital (DSP) integrado en el conector. Ajusta la curva de ecualización y maximiza la fidelidad.",
-    features: [
-      "Procesador DSP de alta resolución acústica integrado",
-      "Conexión directa Type-C para audio sin pérdidas",
-      "Afinación de sonido optimizada de fábrica",
-      "Trenzado reforzado de grado profesional"
-    ],
-    status: "catalog"
-  },
-  {
-    id: "zs10-pro-x",
-    name: "KZ ZS10 Pro X",
-    category: "audifonos",
-    categoryLabel: "Audífonos In-Ear HiFi",
-    price: 110,
-    stock: 0,
-    image: "images/kz_zs10_pro_x.jpg",
-    altImage: "images/kz_zs10_pro_x.jpg",
-    badge: "Catálogo / Por encargo",
-    description: "Monitores profesionales de 5 drivers por lado (4 Armaduras Balanceadas + 1 Driver Dinámico de 10mm). Separación instrumental asombrosa.",
-    features: [
-      "5 drivers por lado (10 drivers en total en el par)",
-      "4 Armaduras balanceadas de alta frecuencia",
-      "Driver dinámico de graves profundos de 10mm",
-      "Placa de aleación y resina acústica de alta gama"
-    ],
-    status: "catalog"
-  },
-  {
-    id: "zar",
-    name: "KZ ZAR Flagship (8 Drivers)",
-    category: "audifonos",
-    categoryLabel: "Audífonos In-Ear HiFi",
-    price: 209,
-    stock: 0,
-    image: "images/kz_zar.jpg",
-    altImage: "images/kz_zar.jpg",
-    badge: "Catálogo / Por encargo",
-    description: "El buque insignia de KZ con 8 drivers por lado (7 Armaduras Balanceadas + 1 Driver Dinámico). Máxima fidelidad y precisión audiófila absoluta.",
-    features: [
-      "8 drivers por lado (16 drivers en total en el par)",
-      "7 Armaduras balanceadas de ultra precisión",
-      "Circuito de crossover de 3 vías de grado audiófilo",
-      "Cable bañado en plata de 8 núcleos de alto rendimiento"
-    ],
-    status: "catalog"
-  }
+const DEFAULT_REVIEWS = [
+  { author: "piero c.", city: "San Jerónimo, Cusco", text: "me llegaron los edx pro al toque, los probé en warzone y los pasos se escuchan clarito gracias bro" },
+  { author: "brayan m.", city: "Wanchaq, Cusco", text: "buenazo el castor con los switches para graves, pagué por plin y me lo entregaron en real plaza en media hora" },
+  { author: "andrea s.", city: "UNSAAC, Cusco", text: "los edx lite para mis clases y música una maravilla por el precio, súper cómodos" },
+  { author: "mateo r.", city: "Magisterio, Cusco", text: "el castor pro 2 suena brutal con el cable plateado, atención rápida de ulianov" }
 ];
 
-// Helper functions
-const $ = selector => document.querySelector(selector);
-const $$ = selector => document.querySelectorAll(selector);
-const money = num => "S/ " + Number(num).toFixed(2);
+const HERO_IDS = ["28_kz_castor_pro_2", "29_kz_axas", "10_kz_zsn_pro_2", "03_kz_edx_pro"];
 
-// Cart handling with localStorage
+let CATALOG = null;
+let PRODUCTS = [];
+let cart = {};
+let activeTab = "all"; // "all" | "stock" | "preorder"
+let activeCategory = "all";
+let activeAudioTag = null;
+let globalVisualMode = "cutout"; // "cutout" | "flyer"
+let heroIndex = 0;
+let heroInterval = null;
+let clientName = localStorage.getItem("vt_client_name") || "";
+let toastMuted = localStorage.getItem("vt_toast_muted") === "1";
+let compareIds = [];
+let chatHistory = [];
+let chatDebounceTimer = null;
+
+function sendN8nEvent(payload) {
+  const url = window.VAYOTECH_N8N_WEBHOOK;
+  if (!url) return;
+  try {
+    fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+      keepalive: true
+    }).catch(() => {});
+  } catch {}
+}
+
+const $ = (sel) => document.querySelector(sel);
+const $$ = (sel) => Array.from(document.querySelectorAll(sel));
+const money = (n) => `S/ ${Number(n).toFixed(2)}`;
+
+function hexToRgb(hex) {
+  const h = (hex || "#00d4ff").replace("#", "");
+  const r = parseInt(h.slice(0, 2), 16) || 0;
+  const g = parseInt(h.slice(2, 4), 16) || 212;
+  const b = parseInt(h.slice(4, 6), 16) || 255;
+  return `${r}, ${g}, ${b}`;
+}
+
+function escapeHtml(str) {
+  return String(str || "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+function showActionToast(msg) {
+  const el = $("#actionToast");
+  if (!el) return;
+  el.textContent = msg;
+  el.style.opacity = "1";
+  clearTimeout(showActionToast._t);
+  showActionToast._t = setTimeout(() => {
+    el.style.opacity = "0";
+  }, 2600);
+}
+
+function refreshIcons() {
+  if (window.lucide && typeof window.lucide.createIcons === "function") {
+    window.lucide.createIcons();
+  }
+}
+
+/* ===========================
+   CATALOG LOADING
+   =========================== */
+async function loadCatalog() {
+  try {
+    const res = await fetch("data/catalog.json?v=2026", { cache: "no-store" });
+    if (res.ok) {
+      CATALOG = await res.json();
+    }
+  } catch (_) {
+    // Fallback to bundled window.VAYOTECH_CATALOG
+  }
+  if (!CATALOG && window.VAYOTECH_CATALOG) {
+    CATALOG = window.VAYOTECH_CATALOG;
+  }
+  if (!CATALOG || !Array.isArray(CATALOG.products)) {
+    throw new Error("No se pudo cargar data/catalog.json");
+  }
+  PRODUCTS = CATALOG.products;
+}
+
+/* ===========================
+   CART PERSISTENCE & PROMO
+   =========================== */
 function readCart() {
   try {
-    const raw = JSON.parse(localStorage.getItem("vayotech-cart-v4") || "{}");
-    return Object.fromEntries(
-      Object.entries(raw).filter(([id, q]) => {
-        const p = PRODUCTS.find(x => x.id === id);
-        return p && p.stock > 0 && Number.isInteger(q) && q > 0;
-      }).map(([id, q]) => {
-        const p = PRODUCTS.find(x => x.id === id);
-        return [id, Math.min(q, p.stock)];
-      })
-    );
-  } catch (e) {
+    const raw = JSON.parse(localStorage.getItem("vt_cyber_cart_v1") || "{}");
+    const clean = {};
+    for (const [id, qty] of Object.entries(raw)) {
+      const p = PRODUCTS.find((x) => x.id === id);
+      if (!p || !Number.isInteger(qty) || qty <= 0) continue;
+      clean[id] = p.stock > 0 ? Math.min(qty, p.stock) : qty;
+    }
+    return clean;
+  } catch {
     return {};
   }
 }
 
-let cart = readCart();
-let activeTab = "stock"; // "stock", "catalog", "all"
-let activeCategory = "all"; // "all", "audifonos", "tws", "cables", "accesorios"
-let toastTimer = null;
-let previousFocus = null;
-
 function saveCart() {
-  localStorage.setItem("vayotech-cart-v4", JSON.stringify(cart));
+  localStorage.setItem("vt_cyber_cart_v1", JSON.stringify(cart));
 }
 
-function notify(message) {
-  const toast = $("#toast");
-  if (!toast) return;
-  toast.textContent = message;
-  toast.classList.add("show");
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toast.classList.remove("show"), 3000);
-}
-
-function getBadgeHtml(product) {
-  if (product.stock > 0) {
-    if (product.stock === 1) {
-      return `<span class="badge badge-urgent">⚡ ¡Última unidad en stock!</span>`;
-    }
-    return `<span class="badge badge-stock">🟢 ${product.stock} disponibles en stock</span>`;
-  }
-  return `<span class="badge badge-catalog">📋 Catálogo / Por encargo</span>`;
-}
-
-// Generate HTML for a product card
-function createProductCard(p) {
-  const inStock = p.stock > 0;
-  return `
-    <article class="product-card ${inStock ? 'is-in-stock' : 'is-catalog'}" data-id="${p.id}">
-      <div class="photo" data-detail="${p.id}" role="button" tabindex="0" aria-label="Ver detalles de ${p.name}">
-        <img src="${p.image}" alt="${p.name}" loading="lazy" onerror="this.onerror=null;this.src='images/kz_edx_pro.jpg'">
-        ${getBadgeHtml(p)}
-        ${p.altImage && p.altImage !== p.image ? `<span class="photo-hint" title="Tiene vista adicional">📸 2 fotos</span>` : ''}
-      </div>
-      <div class="card-content">
-        <div class="card-meta">
-          <span class="card-category">${p.categoryLabel}</span>
-          ${inStock ? `<span class="stock-indicator in-stock">⚡ Entrega Inmediata</span>` : `<span class="stock-indicator on-demand">📦 A Pedido</span>`}
-        </div>
-        <h3 class="product-title" data-detail="${p.id}">${p.name}</h3>
-        <p class="product-desc">${p.description}</p>
-        
-        <div class="card-bottom">
-          <div class="price-box">
-            <span class="price-label">Precio oficial:</span>
-            <strong class="price">${money(p.price)}</strong>
-          </div>
-          <div class="stock-status-box">
-            ${inStock 
-              ? `<span class="stock-count-text"><b>${p.stock}</b> en Cusco</span>`
-              : `<span class="catalog-order-text">Disponible a pedido</span>`
-            }
-          </div>
-        </div>
-        
-        <div class="card-actions">
-          ${inStock 
-            ? `<button class="add-button" type="button" data-add="${p.id}">
-                 <svg viewBox="0 0 24 24" aria-hidden="true" class="btn-icon"><path d="M3 4h2l2.3 11h11.2l2-8H6M9 20h.01M18 20h.01"/></svg>
-                 Añadir al carrito
-               </button>`
-            : `<a class="consult-button" href="https://wa.me/${WHATSAPP}?text=${encodeURIComponent('Hola VayoTech Cusco, quisiera consultar para pedir el modelo ' + p.name + ' (S/ ' + p.price.toFixed(2) + '). ¿Cuándo llega y cómo coordinamos?')}" target="_blank" rel="noopener">
-                 <span>Pedir por WhatsApp</span>
-                 <svg viewBox="0 0 24 24" aria-hidden="true" class="btn-icon"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-               </a>`
-          }
-          <button class="detail-button" type="button" data-detail="${p.id}" title="Ver especificaciones completas">
-            Detalles
-          </button>
-        </div>
-      </div>
-    </article>
-  `;
-}
-
-// Filter and render products
-function renderProducts() {
-  const searchInput = $("#search");
-  const sortSelect = $("#sort");
-  const grid = $("#productGrid");
-  const countBadge = $("#resultCount");
-
-  const query = searchInput ? searchInput.value.trim().toLocaleLowerCase("es") : "";
-  const sort = sortSelect ? sortSelect.value : "featured";
-
-  let items = PRODUCTS.filter(p => {
-    // Tab filter
-    if (activeTab === "stock" && p.stock <= 0) return false;
-    if (activeTab === "catalog" && p.stock > 0 && false) return true; // keep both in catalog if wanted
-
-    // Category filter
-    if (activeCategory !== "all" && p.category !== activeCategory) return false;
-
-    // Search query filter
-    if (query) {
-      const matchText = (p.name + " " + p.categoryLabel + " " + p.description + " " + p.features.join(" ")).toLocaleLowerCase("es");
-      if (!matchText.includes(query)) return false;
-    }
-
-    return true;
+function hasAudioDeviceInCart() {
+  return Object.entries(cart).some(([id, qty]) => {
+    if (qty <= 0) return false;
+    const p = PRODUCTS.find((x) => x.id === id);
+    return p && (p.storeCategory === "iem" || p.storeCategory === "tws");
   });
+}
 
-  // Sort logic
-  if (sort === "low") {
-    items.sort((a, b) => a.price - b.price);
-  } else if (sort === "high") {
-    items.sort((a, b) => b.price - a.price);
-  } else if (sort === "stock") {
-    items.sort((a, b) => b.stock - a.stock);
+function getEffectiveUnitPrice(product) {
+  if (product.id === "27_estuche_kz" && product.promoPriceWithIem && hasAudioDeviceInCart()) {
+    return product.promoPriceWithIem;
+  }
+  return product.price;
+}
+
+function addToCart(id, qtyToAdd = 1) {
+  const p = PRODUCTS.find((x) => x.id === id);
+  if (!p) return;
+  const current = cart[id] || 0;
+  if (p.stock > 0 && current + qtyToAdd > p.stock) {
+    cart[id] = p.stock;
+    showActionToast(`Stock máximo en Cusco (${p.stock} uds) alcanzado para ${p.name}`);
   } else {
-    // Featured: In-stock first, then by popularity
-    items.sort((a, b) => {
-      if (a.stock > 0 && b.stock <= 0) return -1;
-      if (a.stock <= 0 && b.stock > 0) return 1;
-      return 0;
-    });
+    cart[id] = current + qtyToAdd;
+    showActionToast(`✓ ${p.name} agregado al carrito`);
   }
-
-  // Update counts
-  if (countBadge) {
-    let contextName = activeTab === "stock" ? "en stock inmediato" : (activeTab === "catalog" ? "del catálogo completo" : "en total");
-    countBadge.textContent = `Mostrando ${items.length} productos ${contextName}`;
-  }
-
-  // Render grid
-  if (grid) {
-    if (items.length === 0) {
-      grid.innerHTML = `
-        <div class="empty-results">
-          <div class="empty-icon">🔍</div>
-          <h3>No encontramos productos que coincidan</h3>
-          <p>Prueba buscando con otro término o cambiando los filtros seleccionados.</p>
-          <button class="button subtle" type="button" id="resetFiltersBtn">Restablecer filtros</button>
-        </div>
-      `;
-      const resetBtn = $("#resetFiltersBtn");
-      if (resetBtn) {
-        resetBtn.addEventListener("click", () => {
-          if (searchInput) searchInput.value = "";
-          activeCategory = "all";
-          updateCategoryButtons();
-          renderProducts();
-        });
-      }
-    } else {
-      grid.innerHTML = items.map(createProductCard).join("");
-    }
-  }
-
-  // Update tab badge counts
-  const stockCount = PRODUCTS.filter(p => p.stock > 0).length;
-  const stockTotalUnits = PRODUCTS.reduce((sum, p) => sum + p.stock, 0);
-  const catalogCount = PRODUCTS.length;
-
-  const stockBadgeEl = $("#tabStockBadge");
-  if (stockBadgeEl) stockBadgeEl.textContent = `${stockTotalUnits} unids (${stockCount} modelos)`;
-
-  const catalogBadgeEl = $("#tabCatalogBadge");
-  if (catalogBadgeEl) catalogBadgeEl.textContent = `${catalogCount} modelos`;
+  saveCart();
+  renderCart();
 }
 
-function updateCategoryButtons() {
-  $$(".filter").forEach(btn => {
-    btn.classList.toggle("active", btn.dataset.filter === activeCategory);
-  });
-}
-
-function updateTabButtons() {
-  $$(".view-tab").forEach(tab => {
-    const isCurrent = tab.dataset.tab === activeTab;
-    tab.classList.toggle("active", isCurrent);
-    tab.setAttribute("aria-selected", isCurrent ? "true" : "false");
-  });
-
-  const sectionHeadH2 = $("#shopSectionTitle");
-  const sectionHeadDesc = $("#shopSectionDesc");
-  if (sectionHeadH2 && sectionHeadDesc) {
-    if (activeTab === "stock") {
-      sectionHeadH2.innerHTML = `Stock Disponible para <em>Entrega Inmediata</em>`;
-      sectionHeadDesc.textContent = `7 productos con stock físico en Cusco (20 unidades totales). Entrega hoy mismo en Cusco o envíos rápidos a todo el Perú.`;
-    } else if (activeTab === "catalog") {
-      sectionHeadH2.innerHTML = `Catálogo Completo <em>VayoTech & KZ Audio</em>`;
-      sectionHeadDesc.textContent = `21 modelos oficiales KZ. Encuentra tu modelo ideal; si no está en stock para entrega hoy, lo coordinamos bajo reserva con total garantía.`;
-    } else {
-      sectionHeadH2.innerHTML = `Todos los Modelos y <em>Accesorios KZ</em>`;
-      sectionHeadDesc.textContent = `Explora toda la selección de monitores in-ear, módulos inalámbricos Bluetooth y repuestos originales.`;
-    }
-  }
-}
-
-// Render Shopping Cart
-function renderCart() {
-  const entries = Object.entries(cart).filter(([, q]) => q > 0);
-  const totalItemsCount = entries.reduce((n, [, q]) => n + q, 0);
-
-  const cartCountEl = $("#cartCount");
-  const drawerCountEl = $("#drawerCount");
-  if (cartCountEl) cartCountEl.textContent = totalItemsCount;
-  if (drawerCountEl) drawerCountEl.textContent = totalItemsCount;
-
-  const cartItemsContainer = $("#cartItems");
-  const checkoutContainer = $("#checkout");
-  const subtotalEl = $("#subtotal");
-
-  if (!cartItemsContainer) return;
-
-  if (entries.length === 0) {
-    cartItemsContainer.innerHTML = `
-      <div class="cart-empty">
-        <div class="cart-empty-icon">🛒</div>
-        <strong>Tu carrito está vacío</strong>
-        <p>Revisa los productos con stock disponible y añade tus favoritos para coordinar tu entrega.</p>
-        <button class="button subtle" type="button" id="continueShopping">Ver productos en stock</button>
-      </div>
-    `;
-    if (checkoutContainer) checkoutContainer.hidden = true;
-    if (subtotalEl) subtotalEl.textContent = money(0);
+function changeCartQty(id, delta) {
+  const p = PRODUCTS.find((x) => x.id === id);
+  if (!p) return;
+  const next = (cart[id] || 0) + delta;
+  if (next <= 0) {
+    delete cart[id];
+  } else if (p.stock > 0 && next > p.stock) {
+    cart[id] = p.stock;
+    showActionToast(`Máximo ${p.stock} unidades disponibles en Cusco.`);
   } else {
-    cartItemsContainer.innerHTML = entries.map(([id, q]) => {
-      const p = PRODUCTS.find(x => x.id === id);
-      if (!p) return "";
-      const lineTotal = money(q * p.price);
-      return `
-        <div class="cart-row">
-          <img src="${p.image}" alt="${p.name}">
-          <div class="cart-row-details">
-            <strong>${p.name}</strong>
-            <small class="cart-row-price">${money(p.price)} c/u · Stock disp: ${p.stock}</small>
-            <div class="qty">
-              <button type="button" data-qty="${id}" data-delta="-1" aria-label="Restar una unidad">−</button>
-              <b>${q}</b>
-              <button type="button" data-qty="${id}" data-delta="1" aria-label="Sumar una unidad" ${q >= p.stock ? 'disabled title="Máximo stock alcanzado"' : ''}>+</button>
-              <button class="remove" type="button" data-remove="${id}">Quitar</button>
-            </div>
-          </div>
-          <b class="line-total">${lineTotal}</b>
-        </div>
-      `;
-    }).join("");
-
-    const totalMoney = entries.reduce((n, [id, q]) => {
-      const p = PRODUCTS.find(x => x.id === id);
-      return n + (p ? p.price * q : 0);
-    }, 0);
-
-    if (subtotalEl) subtotalEl.textContent = money(totalMoney);
-    if (checkoutContainer) checkoutContainer.hidden = false;
+    cart[id] = next;
   }
+  saveCart();
+  renderCart();
 }
 
-// Open / Close Drawer
 function openCart() {
-  previousFocus = document.activeElement;
-  const scrim = $("#scrim");
-  const drawer = $("#drawer");
-  if (scrim) scrim.hidden = false;
-  if (drawer) drawer.hidden = false;
-  document.body.style.overflow = "hidden";
-  const closeBtn = $("#closeCart");
-  if (closeBtn) closeBtn.focus();
+  $("#cartBackdrop")?.classList.remove("hidden");
+  $("#cartDrawer")?.classList.add("drawer-open");
 }
 
 function closeCart() {
-  const drawer = $("#drawer");
-  const scrim = $("#scrim");
-  if (!drawer || drawer.hidden) return;
-  drawer.hidden = true;
-  if (scrim) scrim.hidden = true;
-  document.body.style.overflow = "";
-  if (previousFocus) previousFocus.focus();
+  $("#cartBackdrop")?.classList.add("hidden");
+  $("#cartDrawer")?.classList.remove("drawer-open");
 }
 
-// Product Details Modal
-function openDetail(id) {
-  const p = PRODUCTS.find(x => x.id === id);
-  if (!p) return;
-  previousFocus = document.activeElement;
+function renderCart() {
+  const entries = Object.entries(cart).filter(([, q]) => q > 0);
+  const totalCount = entries.reduce((sum, [, q]) => sum + q, 0);
+  const badge = $("#cartCountBadge");
+  const drawerCount = $("#drawerCount");
+  if (badge) badge.textContent = totalCount;
+  if (drawerCount) drawerCount.textContent = totalCount;
 
-  const modalContent = $("#modalContent");
-  const backdrop = $("#modalBackdrop");
-  if (!modalContent || !backdrop) return;
+  const container = $("#cartItemsContainer");
+  if (!container) return;
 
-  const inStock = p.stock > 0;
-  const hasAltImage = p.altImage && p.altImage !== p.image;
+  if (entries.length === 0) {
+    container.innerHTML = `
+      <div class="text-center py-12 text-slate-400">
+        <div class="text-4xl mb-2">🎧</div>
+        <p class="text-sm font-semibold text-white">Tu carrito está vacío</p>
+        <p class="text-xs text-slate-500 mt-1">Agrega tus audífonos KZ o arma un pack para coordinar por WhatsApp.</p>
+      </div>
+    `;
+    $("#cartPromoAlert")?.classList.add("hidden");
+    $("#cartSubtotalText").textContent = money(0);
+    $("#cartDeliveryText").textContent = money(0);
+    $("#cartTotalText").textContent = money(0);
+    return;
+  }
 
-  modalContent.innerHTML = `
-    <div class="modal-grid">
-      <div class="modal-gallery">
-        <div class="modal-main-image-wrap">
-          <img id="modalMainImg" src="${p.image}" alt="${p.name}">
-        </div>
-        ${hasAltImage ? `
-          <div class="modal-thumbs">
-            <button type="button" class="thumb active" data-img="${p.image}" aria-label="Vista frontal">
-              <img src="${p.image}" alt="Vista 1">
-            </button>
-            <button type="button" class="thumb" data-img="${p.altImage}" aria-label="Vista de detalle / publicación">
-              <img src="${p.altImage}" alt="Vista 2">
-            </button>
+  let subtotal = 0;
+  let estuchePromoApplied = false;
+
+  container.innerHTML = entries
+    .map(([id, qty]) => {
+      const p = PRODUCTS.find((x) => x.id === id);
+      if (!p) return "";
+      const unitPrice = getEffectiveUnitPrice(p);
+      if (p.id === "27_estuche_kz" && unitPrice < p.price) {
+        estuchePromoApplied = true;
+      }
+      const lineTotal = unitPrice * qty;
+      subtotal += lineTotal;
+      const isPreorder = p.stock <= 0;
+
+      return `
+        <div class="bg-slate-900/90 border border-white/10 rounded-xl p-3 flex items-center gap-3">
+          <img src="${p.cutout}" alt="${escapeHtml(p.name)}" class="w-12 h-12 object-contain bg-slate-950 rounded-lg p-1 flex-shrink-0" />
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-1.5">
+              <h4 class="text-xs font-bold text-white truncate">${escapeHtml(p.name)}</h4>
+              ${isPreorder ? `<span class="text-[9px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold">Pedido</span>` : ""}
+            </div>
+            <div class="text-[11px] text-cyan-300 font-semibold">
+              ${money(unitPrice)} c/u
+              ${unitPrice < p.price ? `<span class="line-through text-slate-500 ml-1">${money(p.price)}</span>` : ""}
+            </div>
+            <div class="flex items-center gap-2 mt-1.5">
+              <button type="button" data-cqty="${id}" data-delta="-1" class="w-6 h-6 rounded bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold">-</button>
+              <span class="text-xs font-bold text-white w-4 text-center">${qty}</span>
+              <button type="button" data-cqty="${id}" data-delta="1" class="w-6 h-6 rounded bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold">+</button>
+              <button type="button" data-crem="${id}" class="text-[10px] text-rose-400 hover:text-rose-300 ml-2">Quitar</button>
+            </div>
           </div>
-        ` : ''}
+          <div class="text-right font-cyber font-bold text-xs text-white">${money(lineTotal)}</div>
+        </div>
+      `;
+    })
+    .join("");
+
+  const promoEl = $("#cartPromoAlert");
+  if (promoEl) promoEl.classList.toggle("hidden", !estuchePromoApplied);
+
+  const deliveryVal = $("#checkoutDeliverySelect")?.value || "cusco:Real Plaza Cusco";
+  const isCusco = deliveryVal.startsWith("cusco:");
+  const deliveryFee = isCusco ? DELIVERY_CUSCO_FEE : 0;
+  const total = subtotal + deliveryFee;
+
+  $("#cartSubtotalText").textContent = money(subtotal);
+  $("#cartDeliveryText").textContent = isCusco ? money(deliveryFee) : "Por coordinar";
+  $("#cartTotalText").textContent = money(total);
+}
+
+function submitCartWhatsApp() {
+  const entries = Object.entries(cart).filter(([, q]) => q > 0);
+  if (entries.length === 0) {
+    showActionToast("Agrega al menos un producto al carrito primero.");
+    return;
+  }
+
+  let subtotal = 0;
+  const lines = entries.map(([id, qty]) => {
+    const p = PRODUCTS.find((x) => x.id === id);
+    const unit = getEffectiveUnitPrice(p);
+    const line = unit * qty;
+    subtotal += line;
+    const tag = p.stock <= 0 ? " [Bajo Pedido]" : "";
+    return `• ${qty}x ${p.name}${tag} (${money(unit)} c/u) = ${money(line)}`;
+  });
+
+  const deliveryRaw = $("#checkoutDeliverySelect")?.value || "cusco:Real Plaza Cusco";
+  const isCusco = deliveryRaw.startsWith("cusco:");
+  const deliveryLabel = deliveryRaw.split(":")[1] || deliveryRaw;
+  const deliveryFee = isCusco ? DELIVERY_CUSCO_FEE : 0;
+  const total = subtotal + deliveryFee;
+  const payment = $("#checkoutPaymentSelect")?.value || "Yape (933 685 462)";
+  const name = ($("#checkoutNameInput")?.value || clientName || "").trim() || "Cliente Web";
+  const telefono = ($("#checkoutPhoneInput")?.value || "").trim() || "No indicado";
+  const idEvento = `PED-${Date.now()}`;
+
+  const orderItems = entries.map(([id, qty]) => {
+    const p = PRODUCTS.find((x) => x.id === id);
+    const unit = getEffectiveUnitPrice(p);
+    return { name: p.name, price: unit, qty };
+  });
+
+  sendN8nEvent({
+    tipo: "nuevo_pedido",
+    idEvento,
+    cliente: name,
+    telefono,
+    items: orderItems,
+    subtotal,
+    deliveryFee,
+    deliveryPoint: deliveryLabel,
+    paymentMethod: payment,
+    total,
+    timestamp: new Date().toISOString()
+  });
+
+  const msg = [
+    `🎧 *¡HOLA ULIANOV! QUIERO CONFIRMAR MI PEDIDO VAYOTECH CUSCO:*`,
+    ``,
+    `*PRODUCTOS:*`,
+    ...lines,
+    ``,
+    `📦 *Subtotal:* ${money(subtotal)}`,
+    isCusco ? `🛵 *Delivery Cusco:* ${money(deliveryFee)}` : `🚚 *Envío Nacional:* Por coordinar (Shalom/Olva)`,
+    `💰 *TOTAL ESTIMADO:* ${money(total)}`,
+    ``,
+    `👤 *Cliente:* ${name}`,
+    `📍 *Entrega:* ${deliveryLabel}`,
+    `💳 *Pago:* ${payment}`,
+    ``,
+    `¿Me confirmas disponibilidad para coordinar la entrega? ¡Gracias!`
+  ].join("\n");
+
+  window.open(`https://wa.me/${WHATSAPP_MAIN}?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
+}
+
+/* ===========================
+   HERO SHOWCASE & COUNTDOWN
+   =========================== */
+function updateHeroStage(idx) {
+  const heroList = HERO_IDS.map((id) => PRODUCTS.find((p) => p.id === id)).filter(Boolean);
+  if (heroList.length === 0) return;
+  heroIndex = ((idx % heroList.length) + heroList.length) % heroList.length;
+  const p = heroList[heroIndex];
+
+  const shell = $("#heroStageCard");
+  if (shell) shell.style.setProperty("--hero-accent-rgb", hexToRgb(p.accent));
+
+  const img = $("#heroCutoutImg");
+  if (img) {
+    img.src = p.cutout;
+    img.alt = p.name;
+    img.dataset.pid = p.id;
+  }
+
+  $("#heroBadge").textContent = p.editionTag;
+  $("#heroStockPill").textContent = p.stock > 0 ? `● ${p.stock} en stock Cusco` : "● Bajo Pedido";
+  $("#heroCategoryText").textContent = p.categoryLabel;
+  $("#heroModelTitle").textContent = p.name;
+  $("#heroPriceText").textContent = p.priceDisplay;
+  $("#heroDetailBtn").dataset.pid = p.id;
+  $("#heroAddBtn").dataset.pid = p.id;
+
+  const dotsWrap = $("#heroDots");
+  if (dotsWrap) {
+    dotsWrap.innerHTML = heroList
+      .map(
+        (item, i) =>
+          `<button type="button" data-hdot="${i}" aria-label="${escapeHtml(item.name)}" class="h-2 rounded-full transition-all ${
+            i === heroIndex ? "w-6 bg-cyan-400" : "w-2 bg-white/25 hover:bg-white/50"
+          }"></button>`
+      )
+      .join("");
+  }
+}
+
+function startDispatchCountdown() {
+  const tick = () => {
+    const now = new Date();
+    const end = new Date(now);
+    end.setHours(21, 0, 0, 0);
+    if (now > end) end.setDate(end.getDate() + 1);
+    const diff = Math.max(0, Math.floor((end - now) / 1000));
+    const h = String(Math.floor(diff / 3600)).padStart(2, "0");
+    const m = String(Math.floor((diff % 3600) / 60)).padStart(2, "0");
+    const s = String(diff % 60).padStart(2, "0");
+    const el = $("#dispatchCountdown");
+    if (el) el.textContent = `${h}:${m}:${s}`;
+  };
+  tick();
+  setInterval(tick, 1000);
+}
+
+/* ===========================
+   CATALOG RENDERING & 3D TILT
+   =========================== */
+function getFilteredProducts() {
+  const query = ($("#searchInput")?.value || "").trim().toLowerCase();
+  const sortVal = $("#sortSelect")?.value || "featured";
+
+  const list = PRODUCTS.filter((p) => {
+    if (activeTab === "stock" && p.stock <= 0) return false;
+    if (activeTab === "preorder" && p.stock > 0) return false;
+
+    if (activeCategory === "new2026" && !p.isNew2026) return false;
+    if (activeCategory !== "all" && activeCategory !== "new2026" && p.storeCategory !== activeCategory) {
+      return false;
+    }
+
+    if (activeAudioTag && !(p.audioTags || []).includes(activeAudioTag)) {
+      return false;
+    }
+
+    if (query) {
+      const hay = `${p.name} ${p.editionTag} ${p.categoryLabel} ${p.description} ${(p.specs || []).join(" ")}`.toLowerCase();
+      if (!hay.includes(query)) return false;
+    }
+    return true;
+  });
+
+  if (sortVal === "low") {
+    list.sort((a, b) => a.price - b.price);
+  } else if (sortVal === "high") {
+    list.sort((a, b) => b.price - a.price);
+  } else if (sortVal === "stock") {
+    list.sort((a, b) => b.stock - a.stock || a.index - b.index);
+  } else {
+    // Featured: stock > 0 first, New 2026 boosted, then index
+    list.sort((a, b) => {
+      const aStock = a.stock > 0 ? 1 : 0;
+      const bStock = b.stock > 0 ? 1 : 0;
+      if (aStock !== bStock) return bStock - aStock;
+      if (a.isNew2026 !== b.isNew2026) return b.isNew2026 ? 1 : -1;
+      return a.index - b.index;
+    });
+  }
+
+  return list;
+}
+
+function renderCatalog() {
+  const grid = $("#productGrid");
+  if (!grid) return;
+  const items = getFilteredProducts();
+
+  const counter = $("#resultsCounter");
+  if (counter) {
+    counter.textContent = `Mostrando ${items.length} de ${PRODUCTS.length} modelos KZ`;
+  }
+
+  if (items.length === 0) {
+    grid.innerHTML = `
+      <div class="col-span-full text-center py-14 bg-slate-900/60 border border-white/10 rounded-3xl">
+        <div class="text-4xl mb-2">🔍</div>
+        <h3 class="font-cyber font-bold text-xl text-white">No encontramos modelos con ese filtro</h3>
+        <p class="text-xs text-slate-400 mt-1 mb-4">Prueba limpiando tu búsqueda o seleccionando "Todos".</p>
+        <button id="resetCatalogFiltersBtn" type="button" class="px-5 py-2.5 rounded-xl bg-cyan-400 text-slate-950 font-hud font-bold text-xs uppercase tracking-wider">Restablecer Filtros</button>
+      </div>
+    `;
+    $("#resetCatalogFiltersBtn")?.addEventListener("click", () => {
+      $("#searchInput").value = "";
+      activeTab = "all";
+      activeCategory = "all";
+      activeAudioTag = null;
+      syncFilterUI();
+      renderCatalog();
+    });
+    return;
+  }
+
+  grid.innerHTML = items
+    .map((p) => {
+      const accentRgb = hexToRgb(p.accent);
+      const inStock = p.stock > 0;
+      const isFlyer = globalVisualMode === "flyer";
+      const mainImg = isFlyer ? p.flyer : p.cutout;
+
+      let stockBadgeHtml = "";
+      if (p.stock === 1) {
+        stockBadgeHtml = `<span class="px-2.5 py-1 rounded-md bg-rose-600/90 text-white text-[10px] font-hud font-bold uppercase tracking-wider shadow">⚡ ¡Última ud!</span>`;
+      } else if (p.stock > 1) {
+        stockBadgeHtml = `<span class="px-2.5 py-1 rounded-md bg-emerald-500/20 border border-emerald-400/45 text-emerald-300 text-[10px] font-hud font-bold uppercase tracking-wider">● ${p.stock} en Cusco</span>`;
+      } else {
+        stockBadgeHtml = `<span class="px-2.5 py-1 rounded-md bg-amber-500/15 border border-amber-400/40 text-amber-300 text-[10px] font-hud font-bold uppercase tracking-wider">📦 Bajo Pedido</span>`;
+      }
+
+      const swatches = (p.colors || [])
+        .slice(0, 3)
+        .map(
+          (c) =>
+            `<span class="inline-flex items-center gap-1 text-[10px] text-slate-300 bg-slate-950/80 border border-white/10 px-2 py-0.5 rounded-full">
+              <span class="w-2 h-2 rounded-full" style="background:${escapeHtml(c.hex)}"></span>
+              ${escapeHtml(c.name)}
+            </span>`
+        )
+        .join("");
+
+      return `
+        <article class="cyber-card flex flex-col justify-between" data-card-id="${p.id}" style="--card-accent-rgb:${accentRgb}">
+          <div>
+            <div class="card-visual-stage ${isFlyer ? "is-flyer-mode" : ""} flex items-center justify-center p-4 cursor-pointer" data-detail="${p.id}">
+              <img src="${mainImg}" alt="${escapeHtml(p.name)}" loading="lazy" class="${isFlyer ? "flyer-img w-full h-full object-cover" : "cutout-img max-h-[84%] max-w-[86%] object-contain"}" />
+
+              <div class="absolute top-3 left-3 z-10 flex flex-col gap-1">
+                ${p.isNew2026 && !isFlyer ? `<span class="px-2 py-0.5 rounded bg-amber-400 text-slate-950 text-[10px] font-hud font-bold uppercase tracking-wider w-fit">✨ NUEVO 2026</span>` : ""}
+                ${!isFlyer ? stockBadgeHtml : ""}
+              </div>
+
+              <button type="button" data-card-toggle="${p.id}" title="Cambiar entre Vista 3D y Flyer" class="absolute top-3 right-3 z-10 px-2 py-1 rounded-lg bg-slate-950/85 hover:bg-slate-800 border border-white/15 text-[10px] font-hud font-bold text-slate-200 transition">
+                ${isFlyer ? "🎧 3D" : "🖼️ Flyer"}
+              </button>
+
+              ${p.secCutout && !isFlyer ? `
+                <button type="button" data-sec-swap="${p.id}" title="Ver otra variante" class="absolute bottom-3 right-3 z-10 px-2 py-1 rounded-lg bg-slate-950/85 hover:bg-cyan-500/20 border border-cyan-400/35 text-[10px] font-hud font-bold text-cyan-300 transition">
+                  ⇄ Variante
+                </button>
+              ` : ""}
+            </div>
+
+            <div class="p-4 space-y-2.5 relative z-10">
+              <div class="text-[10px] font-hud font-bold uppercase tracking-widest" style="color:${escapeHtml(p.accent)}">${escapeHtml(p.categoryLabel)}</div>
+              <h3 class="font-cyber font-bold text-lg text-white leading-tight cursor-pointer hover:text-cyan-300 transition" data-detail="${p.id}">${escapeHtml(p.name)}</h3>
+              <p class="text-xs text-slate-400 line-clamp-2 leading-relaxed">${escapeHtml(p.description)}</p>
+              ${swatches ? `<div class="flex flex-wrap gap-1.5 pt-0.5">${swatches}</div>` : ""}
+              ${p.promoNote ? `<div class="text-[10px] font-semibold text-amber-300">🎁 ${escapeHtml(p.promoNote)}</div>` : ""}
+            </div>
+          </div>
+
+          <div class="px-4 pb-4 pt-3 border-t border-white/10 relative z-10 flex items-center justify-between gap-2">
+            <div>
+              <span class="text-[10px] font-hud uppercase tracking-wider text-slate-500 block">Precio</span>
+              <span class="font-cyber font-extrabold text-xl text-white">${p.priceDisplay}</span>
+            </div>
+
+            <div class="flex items-center gap-1.5">
+              <button type="button" data-compare="${p.id}" title="Comparar hasta 3 modelos" class="h-9 px-2.5 rounded-xl border text-xs font-hud font-bold transition ${compareIds.includes(p.id) ? "bg-amber-400 text-slate-950 border-transparent" : "bg-slate-900 hover:bg-slate-800 border-white/15 text-slate-300"}">
+                ⚖️
+              </button>
+              <button type="button" data-detail="${p.id}" class="h-9 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-white/15 text-xs font-hud font-bold text-slate-200 transition">
+                Ficha
+              </button>
+              ${inStock
+                ? `<button type="button" data-add="${p.id}" class="h-9 px-3.5 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 text-xs font-hud font-bold transition">+ Carrito</button>`
+                : `<button type="button" data-add="${p.id}" class="h-9 px-3 rounded-xl bg-amber-400/20 hover:bg-amber-400/30 border border-amber-400/50 text-amber-200 text-xs font-hud font-bold transition">Reservar</button>`
+              }
+            </div>
+          </div>
+        </article>
+      `;
+    })
+    .join("");
+
+  attachCardTilt();
+}
+
+function attachCardTilt() {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  $$(".cyber-card").forEach((card) => {
+    card.addEventListener("mousemove", (e) => {
+      const rect = card.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      card.style.setProperty("--mx", `${x}px`);
+      card.style.setProperty("--my", `${y}px`);
+      const rx = ((y / rect.height) - 0.5) * -5;
+      const ry = ((x / rect.width) - 0.5) * 5;
+      card.style.transform = `perspective(900px) rotateX(${rx}deg) rotateY(${ry}deg) translateY(-3px)`;
+    });
+    card.addEventListener("mouseleave", () => {
+      card.style.transform = "";
+    });
+  });
+}
+
+function syncFilterUI() {
+  $$(".tab-pill").forEach((b) => b.classList.toggle("active", b.dataset.tab === activeTab));
+  $$("#categoryChips .chip-btn").forEach((b) => b.classList.toggle("active", b.dataset.cat === activeCategory));
+  $$("#advisorGrid .advisor-pill").forEach((b) => b.classList.toggle("active", b.dataset.audio === activeAudioTag));
+  $("#clearAudioFilterBtn")?.classList.toggle("hidden", !activeAudioTag);
+
+  const cutBtn = $("#modeCutoutBtn");
+  const flyBtn = $("#modeFlyerBtn");
+  if (cutBtn && flyBtn) {
+    if (globalVisualMode === "cutout") {
+      cutBtn.className = "px-3.5 py-2 rounded-lg text-xs font-hud font-bold uppercase tracking-wider bg-cyan-400 text-slate-950 transition";
+      flyBtn.className = "px-3.5 py-2 rounded-lg text-xs font-hud font-bold uppercase tracking-wider text-slate-300 hover:text-white transition";
+    } else {
+      flyBtn.className = "px-3.5 py-2 rounded-lg text-xs font-hud font-bold uppercase tracking-wider bg-cyan-400 text-slate-950 transition";
+      cutBtn.className = "px-3.5 py-2 rounded-lg text-xs font-hud font-bold uppercase tracking-wider text-slate-300 hover:text-white transition";
+    }
+  }
+}
+
+/* ===========================
+   DETAIL & FLYER LIGHTBOX MODAL
+   =========================== */
+function openDetailModal(id) {
+  const p = PRODUCTS.find((x) => x.id === id);
+  if (!p) return;
+  const body = $("#detailModalBody");
+  if (!body) return;
+
+  const thumbs = [
+    { label: "🎧 Vista 3D", src: p.cutout, isFlyer: false },
+    ...(p.secCutout ? [{ label: "⇄ Variante 2", src: p.secCutout, isFlyer: false }] : []),
+    { label: "🖼️ Flyer Cyberpunk", src: p.flyer, isFlyer: true }
+  ];
+
+  body.innerHTML = `
+    <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+      <div class="md:col-span-6 space-y-3">
+        <div class="aspect-square rounded-2xl bg-slate-900 border border-white/10 flex items-center justify-center overflow-hidden p-4" style="background: radial-gradient(circle at 50% 50%, rgba(${hexToRgb(p.accent)}, 0.2), #05070b 75%)">
+          <img id="modalMainImg" src="${p.cutout}" alt="${escapeHtml(p.name)}" class="max-h-full max-w-full object-contain" />
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap gap-2">
+            ${thumbs
+              .map(
+                (t, idx) =>
+                  `<button type="button" data-mthumb="${t.src}" class="px-3 py-1.5 rounded-lg text-xs font-hud font-bold border ${
+                    idx === 0 ? "bg-cyan-400 text-slate-950 border-transparent" : "bg-slate-900 text-slate-200 border-white/15 hover:border-cyan-400"
+                  } transition">${t.label}</button>`
+              )
+              .join("")}
+          </div>
+          <a href="${p.flyer}" download="${p.id}_cyberpunk.webp" class="text-[11px] font-hud font-bold text-amber-300 hover:text-amber-200 underline">⬇ Descargar Flyer</a>
+        </div>
       </div>
 
-      <div class="modal-copy">
-        <div class="modal-category-wrap">
-          <span class="card-category">${p.categoryLabel}</span>
-          ${getBadgeHtml(p)}
-        </div>
-        
-        <h2>${p.name}</h2>
-        <div class="modal-price-box">
-          <strong class="price">${money(p.price)}</strong>
-          <span class="tax-note">Precio en soles (S/.)</span>
+      <div class="md:col-span-6 space-y-4">
+        <div>
+          <span class="font-hud text-xs font-bold uppercase tracking-widest" style="color:${escapeHtml(p.accent)}">${escapeHtml(p.categoryLabel)}</span>
+          <h2 class="font-cyber font-extrabold text-3xl text-white uppercase mt-1">${escapeHtml(p.name)}</h2>
+          <p class="text-xs sm:text-sm text-slate-300 mt-1.5 leading-relaxed">${escapeHtml(p.description)}</p>
         </div>
 
-        <p class="modal-description">${p.description}</p>
-
-        <div class="modal-features">
-          <h4>Características destacadas:</h4>
-          <ul>
-            ${p.features.map(f => `<li>${f}</li>`).join("")}
-          </ul>
-        </div>
-
-        <div class="modal-delivery-banner">
-          <svg viewBox="0 0 24 24" aria-hidden="true" class="icon-car"><path d="M5 18H3c-.6 0-1-.4-1-1V9c0-.6.4-1 1-1h10c.6 0 1 .4 1 1v8c0 .6-.4 1-1 1h-2M14 9h4.5c.3 0 .6.1.8.4l2.4 2.8c.2.3.3.5.3.8V17c0 .6-.4 1-1 1h-1M6 18a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm12 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg>
+        <div class="flex items-baseline justify-between bg-slate-900/80 border border-white/10 rounded-xl p-3.5">
           <div>
-            <strong>Entrega en Cusco y envíos nacionales</strong>
-            <small>Coordinamos punto céntrico en Cusco o delivery. Envíos garantizados a todo el Perú por Olva o Shalom.</small>
+            <span class="text-[10px] font-hud uppercase tracking-wider text-slate-400 block">Precio Oficial</span>
+            <span class="font-cyber font-extrabold text-3xl text-amber-300">${p.priceDisplay}</span>
           </div>
+          <span class="font-hud text-xs font-bold px-3 py-1 rounded-lg ${
+            p.stock > 0 ? "bg-emerald-500/20 text-emerald-300 border border-emerald-400/40" : "bg-amber-500/15 text-amber-300 border border-amber-400/40"
+          }">
+            ${p.stock > 0 ? `● ${p.stock} disponibles en Cusco` : "📦 Disponible bajo pedido"}
+          </span>
         </div>
 
-        <div class="modal-actions">
-          ${inStock ? `
-            <button class="button primary modal-add-btn" data-add="${p.id}" type="button">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.3 11h11.2l2-8H6M9 20h.01M18 20h.01"/></svg>
-              Añadir al carrito (${p.stock} dispon.)
-            </button>
-          ` : `
-            <a class="button whatsapp modal-whatsapp-btn" href="https://wa.me/${WHATSAPP}?text=${encodeURIComponent('Hola VayoTech, quiero encargar / consultar sobre el modelo ' + p.name + ' (S/ ' + p.price.toFixed(2) + '). ¿Cuál es el tiempo de entrega y cómo hacemos la reserva?')}" target="_blank" rel="noopener">
-              Consultar / Pedir por WhatsApp ↗
-            </a>
-          `}
+        <ul class="space-y-1.5">
+          ${(p.specs || []).map((s) => `<li class="text-xs text-slate-200 flex items-center gap-2"><span class="text-cyan-400">▸</span> ${escapeHtml(s)}</li>`).join("")}
+        </ul>
+
+        ${p.includes ? `<div class="text-xs text-slate-400 bg-slate-900/60 border border-white/5 rounded-xl p-3">${escapeHtml(p.includes)}</div>` : ""}
+
+        <div class="flex flex-wrap gap-2.5 pt-1">
+          <button type="button" id="modalAddBtn" data-pid="${p.id}" class="flex-1 h-11 px-5 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-hud font-bold text-xs sm:text-sm uppercase tracking-wider transition">
+            ${p.stock > 0 ? "+ Añadir al Carrito" : "+ Añadir a Reserva"}
+          </button>
+          <a href="https://wa.me/${WHATSAPP_MAIN}?text=${encodeURIComponent(`Hola Ulianov, me interesa el modelo ${p.name} (${p.priceDisplay}). ¿Me das más detalles?`)}" target="_blank" rel="noopener" class="h-11 px-5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-hud font-bold text-xs sm:text-sm uppercase tracking-wider flex items-center gap-1.5 transition">
+            WhatsApp
+          </a>
         </div>
       </div>
     </div>
   `;
 
-  // Attach thumbnail switchers
-  const thumbs = modalContent.querySelectorAll(".thumb");
-  thumbs.forEach(thumb => {
-    thumb.addEventListener("click", () => {
-      thumbs.forEach(t => t.classList.remove("active"));
-      thumb.classList.add("active");
-      const modalMainImg = $("#modalMainImg");
-      if (modalMainImg) modalMainImg.src = thumb.dataset.img;
-    });
-  });
-
-  backdrop.hidden = false;
-  document.body.style.overflow = "hidden";
-  const closeBtn = $("#closeModal");
-  if (closeBtn) closeBtn.focus();
-}
-
-function closeDetail() {
-  const backdrop = $("#modalBackdrop");
-  if (!backdrop || backdrop.hidden) return;
-  backdrop.hidden = true;
-  document.body.style.overflow = "";
-  if (previousFocus) previousFocus.focus();
-}
-
-// Global Event Listeners
-document.addEventListener("DOMContentLoaded", () => {
-  // Tab Switching
-  $$(".view-tab").forEach(tab => {
-    tab.addEventListener("click", () => {
-      activeTab = tab.dataset.tab;
-      updateTabButtons();
-      renderProducts();
-    });
-  });
-
-  // Category Filtering
-  $$(".filter").forEach(button => {
-    button.addEventListener("click", () => {
-      activeCategory = button.dataset.filter;
-      updateCategoryButtons();
-      renderProducts();
-    });
-  });
-
-  // Search and Sort
-  const searchEl = $("#search");
-  if (searchEl) searchEl.addEventListener("input", renderProducts);
-
-  const sortEl = $("#sort");
-  if (sortEl) sortEl.addEventListener("change", renderProducts);
-
-  // Cart Drawer open/close
-  const openCartBtn = $("#openCart");
-  if (openCartBtn) openCartBtn.addEventListener("click", openCart);
-
-  const closeCartBtn = $("#closeCart");
-  if (closeCartBtn) closeCartBtn.addEventListener("click", closeCart);
-
-  const scrimEl = $("#scrim");
-  if (scrimEl) scrimEl.addEventListener("click", closeCart);
-
-  // Modal close
-  const closeModalBtn = $("#closeModal");
-  if (closeModalBtn) closeModalBtn.addEventListener("click", closeDetail);
-
-  const modalBackdrop = $("#modalBackdrop");
-  if (modalBackdrop) {
-    modalBackdrop.addEventListener("click", e => {
-      if (e.target === modalBackdrop) closeDetail();
-    });
-  }
-
-  // Clicks delegation
-  document.addEventListener("click", event => {
-    // Add to cart
-    const addBtn = event.target.closest("[data-add]");
-    if (addBtn) {
-      const id = addBtn.dataset.add;
-      const product = PRODUCTS.find(x => x.id === id);
-      if (!product) return;
-
-      if (product.stock <= 0) {
-        notify("Este producto no está en stock para entrega inmediata. Puedes pedirlo por encargo.");
-        return;
-      }
-
-      const currentQty = cart[id] || 0;
-      if (currentQty >= product.stock) {
-        notify(`¡Ya añadiste todas las ${product.stock} unidades disponibles de ${product.name}!`);
-        return;
-      }
-
-      cart[id] = currentQty + 1;
-      saveCart();
-      renderCart();
-      notify(`✓ ${product.name} añadido a tu carrito. Abre "Mi carrito" para continuar.`);
-      return;
-    }
-
-    // Change qty (+/-)
-    const qtyBtn = event.target.closest("[data-qty]");
-    if (qtyBtn) {
-      const id = qtyBtn.dataset.qty;
-      const delta = Number(qtyBtn.dataset.delta);
-      const product = PRODUCTS.find(x => x.id === id);
-      if (!product) return;
-
-      const nextQty = (cart[id] || 0) + delta;
-      if (nextQty > product.stock) {
-        notify(`Solo contamos con ${product.stock} unidades en stock de ${product.name}.`);
-        return;
-      }
-      if (nextQty <= 0) {
-        delete cart[id];
-      } else {
-        cart[id] = nextQty;
-      }
-      saveCart();
-      renderCart();
-      return;
-    }
-
-    // Remove item
-    const removeBtn = event.target.closest("[data-remove]");
-    if (removeBtn) {
-      const id = removeBtn.dataset.remove;
-      delete cart[id];
-      saveCart();
-      renderCart();
-      notify("Producto retirado del carrito.");
-      return;
-    }
-
-    // Open detail
-    const detailEl = event.target.closest("[data-detail]");
-    if (detailEl && !event.target.closest("[data-add]")) {
-      openDetail(detailEl.dataset.detail);
-      return;
-    }
-
-    // Continue shopping inside empty cart
-    if (event.target.id === "continueShopping") {
-      closeCart();
-      const shopSection = $("#disponibles");
-      if (shopSection) shopSection.scrollIntoView({ behavior: "smooth" });
-      return;
-    }
-
-    // Tab jumps from hero / links
-    if (event.target.matches("[data-jump-tab]")) {
-      const targetTab = event.target.dataset.jumpTab;
-      activeTab = targetTab;
-      updateTabButtons();
-      renderProducts();
-      const shopSection = $("#disponibles");
-      if (shopSection) shopSection.scrollIntoView({ behavior: "smooth" });
-    }
-  });
-
-  // Keyboard navigation
-  document.addEventListener("keydown", event => {
-    if (event.key === "Escape") {
-      closeDetail();
-      closeCart();
-    }
-  });
-
-  // WhatsApp Checkout Form
-  const orderForm = $("#orderForm");
-  if (orderForm) {
-    orderForm.addEventListener("submit", event => {
-      event.preventDefault();
-      const entries = Object.entries(cart).filter(([, q]) => q > 0);
-      if (entries.length === 0) {
-        notify("Tu carrito está vacío. Agrega al menos un producto.");
-        return;
-      }
-
-      const name = $("#customer")?.value.trim() || "";
-      const phone = $("#phone")?.value.trim() || "";
-      const delivery = $("#delivery")?.value || "Entrega en Cusco";
-      const destination = $("#destination")?.value.trim() || "";
-
-      if (!name || !phone || !destination) {
-        orderForm.reportValidity();
-        return;
-      }
-
-      const itemLines = entries.map(([id, q]) => {
-        const p = PRODUCTS.find(x => x.id === id);
-        return `• ${p ? p.name : id} x ${q} = ${money(p ? p.price * q : 0)}`;
+  $$("[data-mthumb]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      $("#modalMainImg").src = btn.dataset.mthumb;
+      $$("[data-mthumb]").forEach((b) => {
+        b.className = "px-3 py-1.5 rounded-lg text-xs font-hud font-bold border bg-slate-900 text-slate-200 border-white/15 hover:border-cyan-400 transition";
       });
-
-      const total = entries.reduce((sum, [id, q]) => {
-        const p = PRODUCTS.find(x => x.id === id);
-        return sum + (p ? p.price * q : 0);
-      }, 0);
-
-      const message = [
-        "🎧 *HOLA VAYOTECH CUSCO, QUIERO COORDINAR ESTE PEDIDO:*",
-        "",
-        "*PRODUCTOS:*",
-        ...itemLines,
-        "",
-        `💰 *TOTAL PRODUCTOS:* ${money(total)}`,
-        "",
-        "*DATOS DEL CLIENTE:*",
-        `👤 *Nombre:* ${name}`,
-        `📱 *Teléfono:* ${phone}`,
-        `🚚 *Tipo de entrega:* ${delivery}`,
-        `📍 *Dirección / Agencia:* ${destination}`,
-        "",
-        "Por favor confirmen disponibilidad y horario para coordinar la entrega. ¡Muchas gracias!"
-      ].join("\n");
-
-      const link = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(message)}`;
-      const opened = window.open(link, "_blank", "noopener");
-      if (!opened) window.location.href = link;
+      btn.className = "px-3 py-1.5 rounded-lg text-xs font-hud font-bold border bg-cyan-400 text-slate-950 border-transparent transition";
     });
+  });
+
+  $("#modalAddBtn")?.addEventListener("click", () => {
+    addToCart(p.id, 1);
+    closeDetailModal();
+    openCart();
+  });
+
+  const bd = $("#detailModalBackdrop");
+  bd?.classList.remove("hidden");
+  bd?.classList.add("flex");
+}
+
+function closeDetailModal() {
+  const bd = $("#detailModalBackdrop");
+  bd?.classList.add("hidden");
+  bd?.classList.remove("flex");
+}
+
+/* ===========================
+   READY PACKS & CUSTOM BUILDER
+   =========================== */
+function renderReadyPacks() {
+  const grid = $("#readyPacksGrid");
+  if (!grid) return;
+
+  const packs = [
+    {
+      title: "Pack Gaming FPS Pro",
+      badge: "ESPORTS 2026",
+      accent: "#00D4FF",
+      ids: ["29_kz_axas", "26_adaptador_usbc", "27_estuche_kz"],
+      desc: "KZ AXAS (1 ud) + Adaptador USB-C + Estuche Rígido KZ con promo de S/ 10.00."
+    },
+    {
+      title: "Pack Audiófilo Planar 2026",
+      badge: "TOP CALIDAD",
+      accent: "#E5B85C",
+      ids: ["28_kz_castor_pro_2", "24_cable_kz_silver", "27_estuche_kz"],
+      desc: "KZ Castor Pro 2 + Cable Plateado KZ + Estuche Rígido KZ a S/ 10.00."
+    },
+    {
+      title: "Pack Gamer Best-Seller",
+      badge: "CALIDAD / PRECIO",
+      accent: "#00F5A0",
+      ids: ["03_kz_edx_pro", "26_adaptador_usbc", "27_estuche_kz"],
+      desc: "KZ EDX Pro + Adaptador USB-C 3.5mm + Estuche Rígido KZ a S/ 10.00."
+    }
+  ];
+
+  grid.innerHTML = packs
+    .map((pk, idx) => {
+      const prods = pk.ids.map((id) => PRODUCTS.find((x) => x.id === id)).filter(Boolean);
+      const regularSum = prods.reduce((s, p) => s + p.price, 0);
+      const packTotal = prods.reduce((s, p) => s + (p.id === "27_estuche_kz" ? 10 : p.price), 0);
+      return `
+        <div class="bg-slate-900/80 border border-white/10 rounded-2xl p-5 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <span class="text-[10px] font-hud font-bold uppercase tracking-widest px-2.5 py-1 rounded bg-white/10" style="color:${pk.accent}">${pk.badge}</span>
+              <span class="text-[11px] font-bold text-emerald-400">Ahorra ${money(regularSum - packTotal)}</span>
+            </div>
+            <div class="flex items-center gap-2 mb-3">
+              ${prods.map((p) => `<img src="${p.cutout}" alt="${escapeHtml(p.name)}" class="w-14 h-14 object-contain bg-slate-950 rounded-xl p-1.5 border border-white/5" />`).join("")}
+            </div>
+            <h3 class="font-cyber font-bold text-xl text-white">${pk.title}</h3>
+            <p class="text-xs text-slate-400 mt-1 mb-4">${pk.desc}</p>
+          </div>
+          <div class="pt-3 border-t border-white/10 flex items-center justify-between gap-2">
+            <div>
+              <span class="text-[11px] text-slate-500 line-through block">${money(regularSum)}</span>
+              <span class="font-cyber font-extrabold text-2xl text-amber-300">${money(packTotal)}</span>
+            </div>
+            <button type="button" data-add-pack="${idx}" class="h-10 px-4 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-hud font-bold text-xs uppercase tracking-wider transition">
+              + Añadir Pack
+            </button>
+          </div>
+        </div>
+      `;
+    })
+    .join("");
+
+  $$("[data-add-pack]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const pk = packs[Number(btn.dataset.addPack)];
+      pk.ids.forEach((id) => addToCart(id, 1));
+      openCart();
+    });
+  });
+}
+
+function initPackBuilder() {
+  const iemSel = $("#builderIemSelect");
+  const upgSel = $("#builderUpgradeSelect");
+  const caseCheck = $("#builderCaseCheck");
+  if (!iemSel || !upgSel || !caseCheck) return;
+
+  const inStockIems = PRODUCTS.filter((p) => p.stock > 0 && p.storeCategory === "iem");
+  const upgrades = PRODUCTS.filter((p) => p.stock > 0 && (p.storeCategory === "cables" || p.id === "26_adaptador_usbc"));
+
+  iemSel.innerHTML = inStockIems
+    .map((p) => `<option value="${p.id}">${escapeHtml(p.name)} — ${p.priceDisplay} (${p.stock} disp.)</option>`)
+    .join("");
+
+  upgSel.innerHTML =
+    `<option value="">Ninguno (Solo audífono)</option>` +
+    upgrades.map((p) => `<option value="${p.id}">${escapeHtml(p.name)} — ${p.priceDisplay}</option>`).join("");
+
+  const recalc = () => {
+    const selectedIds = [iemSel.value];
+    if (upgSel.value) selectedIds.push(upgSel.value);
+    if (caseCheck.checked) selectedIds.push("27_estuche_kz");
+
+    const items = selectedIds.map((id) => PRODUCTS.find((p) => p.id === id)).filter(Boolean);
+    const total = items.reduce((s, p) => s + (p.id === "27_estuche_kz" ? 10 : p.price), 0);
+    $("#builderTotalPrice").textContent = money(total);
+    $("#builderSavingsTag").textContent = caseCheck.checked ? "Incluye Estuche Promo S/ 10.00 (-S/ 2)" : "";
+    $("#builderPreviewThumbs").innerHTML = items
+      .map((p) => `<img src="${p.cutout}" alt="${escapeHtml(p.name)}" class="w-10 h-10 object-contain rounded-full bg-slate-900 border border-white/20 p-1" />`)
+      .join("");
+    return items;
+  };
+
+  iemSel.addEventListener("change", recalc);
+  upgSel.addEventListener("change", recalc);
+  caseCheck.addEventListener("change", recalc);
+  recalc();
+
+  $("#builderAddCartBtn")?.addEventListener("click", () => {
+    const items = recalc();
+    items.forEach((p) => addToCart(p.id, 1));
+    openCart();
+  });
+
+  $("#builderWhatsappBtn")?.addEventListener("click", () => {
+    const items = recalc();
+    const total = items.reduce((s, p) => s + (p.id === "27_estuche_kz" ? 10 : p.price), 0);
+    const listText = items.map((p) => `• 1x ${p.name} (${money(p.id === "27_estuche_kz" ? 10 : p.price)})`).join("\n");
+    const cliente = clientName || "Cliente Web";
+    sendN8nEvent({
+      tipo: "nuevo_pedido",
+      idEvento: `PACK-${Date.now()}`,
+      cliente,
+      telefono: "Por WhatsApp",
+      items: items.map((p) => ({ name: p.name, price: p.id === "27_estuche_kz" ? 10 : p.price, qty: 1 })),
+      subtotal: total,
+      deliveryFee: DELIVERY_CUSCO_FEE,
+      deliveryPoint: "Pack Personalizado Web",
+      paymentMethod: "Por coordinar en WhatsApp",
+      total: total + DELIVERY_CUSCO_FEE,
+      timestamp: new Date().toISOString()
+    });
+    const msg = `🎛️ *¡Hola Ulianov! Armé este Pack Personalizado en la tienda web Vayotech:*\n\n${listText}\n\n💰 *Total Pack:* ${money(total)}\n👤 *Cliente:* ${cliente}\n\n¿Me confirmas stock para coordinar hoy?`;
+    window.open(`https://wa.me/${WHATSAPP_MAIN}?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
+  });
+}
+
+/* ===========================
+   REVIEWS & ADMIN EXPORTER
+   =========================== */
+function renderReviews() {
+  const grid = $("#reviewsGrid");
+  if (!grid) return;
+  let extra = [];
+  try {
+    extra = JSON.parse(localStorage.getItem("vt_user_reviews") || "[]");
+  } catch {}
+  const all = [...extra, ...DEFAULT_REVIEWS].slice(0, 4);
+  grid.innerHTML = all
+    .map(
+      (r) => `
+      <div class="bg-slate-900/70 border border-white/10 rounded-2xl p-4">
+        <div class="flex items-center justify-between mb-2">
+          <strong class="text-xs sm:text-sm text-white">${escapeHtml(r.author)}</strong>
+          <span class="text-xs text-amber-400">★★★★★</span>
+        </div>
+        <p class="text-xs text-slate-300 leading-relaxed">"${escapeHtml(r.text)}"</p>
+        <span class="text-[10px] text-cyan-300 mt-2 block">${escapeHtml(r.city)}</span>
+      </div>
+    `
+    )
+    .join("");
+}
+
+function openAdminModal() {
+  const wrap = $("#adminTableWrap");
+  if (!wrap) return;
+  wrap.innerHTML = PRODUCTS.map(
+    (p) => `
+    <div class="grid grid-cols-12 gap-2 items-center bg-slate-900/80 border border-white/10 rounded-xl px-3 py-2 text-xs">
+      <div class="col-span-6 truncate font-semibold text-white">${escapeHtml(p.name)}</div>
+      <div class="col-span-3 flex items-center gap-1">
+        <span class="text-slate-400">S/</span>
+        <input type="number" step="1" min="1" data-adm-price="${p.id}" value="${p.price}" class="w-full h-8 px-2 rounded bg-slate-950 border border-white/15 text-white" />
+      </div>
+      <div class="col-span-3 flex items-center gap-1">
+        <span class="text-slate-400">Stk:</span>
+        <input type="number" step="1" min="0" data-adm-stock="${p.id}" value="${p.stock}" class="w-full h-8 px-2 rounded bg-slate-950 border border-white/15 text-white" />
+      </div>
+    </div>
+  `
+  ).join("");
+
+  const bd = $("#adminModalBackdrop");
+  bd?.classList.remove("hidden");
+  bd?.classList.add("flex");
+}
+
+function buildInventoryExportJson() {
+  const items = {};
+  for (const p of PRODUCTS) {
+    const priceInput = document.querySelector(`[data-adm-price="${p.id}"]`);
+    const stockInput = document.querySelector(`[data-adm-stock="${p.id}"]`);
+    items[p.id] = {
+      price: Number(priceInput ? priceInput.value : p.price),
+      stock: Number(stockInput ? stockInput.value : p.stock),
+      accent: p.accent,
+      audioTags: p.audioTags || [],
+      isNew2026: Boolean(p.isNew2026),
+      ...(p.promoPriceWithIem ? { promoPriceWithIem: p.promoPriceWithIem } : {}),
+      ...(p.promoNote ? { promoNote: p.promoNote } : {})
+    };
+  }
+  return JSON.stringify(
+    {
+      updatedAt: new Date().toISOString().slice(0, 10),
+      currency: "PEN",
+      deliveryCusco: DELIVERY_CUSCO_FEE,
+      items
+    },
+    null,
+    2
+  );
+}
+
+/* ===========================
+   THREE.JS & GSAP MOTION
+   =========================== */
+function initThreeHero() {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const canvas = $("#heroCanvas");
+  if (!canvas || !window.THREE) return;
+
+  try {
+    const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(55, canvas.clientWidth / (canvas.clientHeight || 1), 1, 1000);
+    camera.position.set(0, 35, 130);
+
+    const count = 420;
+    const positions = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) {
+      positions[i * 3] = ((i % 28) - 14) * 14;
+      positions[i * 3 + 1] = 0;
+      positions[i * 3 + 2] = (Math.floor(i / 28) - 7) * 14;
+    }
+    const geom = new THREE.BufferGeometry();
+    geom.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+    const mat = new THREE.PointsMaterial({ color: 0x00d4ff, size: 2.1, transparent: true, opacity: 0.55 });
+    const points = new THREE.Points(geom, mat);
+    scene.add(points);
+
+    const resize = () => {
+      const w = canvas.parentElement?.clientWidth || window.innerWidth;
+      const h = canvas.parentElement?.clientHeight || 560;
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    };
+    resize();
+    window.addEventListener("resize", resize);
+
+    let active = true;
+    if ("IntersectionObserver" in window) {
+      const obs = new IntersectionObserver((entries) => {
+        active = entries[0]?.isIntersecting ?? true;
+      });
+      obs.observe(canvas);
+    }
+
+    let t = 0;
+    const animate = () => {
+      requestAnimationFrame(animate);
+      if (!active) return;
+      t += 0.025;
+      const arr = geom.attributes.position.array;
+      for (let i = 0; i < count; i++) {
+        const x = arr[i * 3];
+        const z = arr[i * 3 + 2];
+        arr[i * 3 + 1] = Math.sin(x * 0.05 + t) * 6 + Math.cos(z * 0.06 + t) * 6;
+      }
+      geom.attributes.position.needsUpdate = true;
+      renderer.render(scene, camera);
+    };
+    animate();
+  } catch {
+    // Graceful no-WebGL fallback
+  }
+}
+
+function initGsapAnimations() {
+  if (!window.gsap || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  try {
+    gsap.from(".hero-stagger", {
+      y: 22,
+      opacity: 0,
+      duration: 0.65,
+      stagger: 0.12,
+      ease: "power2.out",
+      clearProps: "transform,opacity"
+    });
+  } catch {}
+}
+
+/* ===========================
+   3-MODEL COMPARATOR
+   =========================== */
+function toggleCompare(id) {
+  if (compareIds.includes(id)) {
+    compareIds = compareIds.filter((x) => x !== id);
+  } else {
+    if (compareIds.length >= 3) {
+      showActionToast("Máximo 3 modelos para comparar a la vez.");
+      return;
+    }
+    compareIds.push(id);
+  }
+  renderCompareBar();
+  renderCatalog();
+}
+
+function renderCompareBar() {
+  const bar = $("#compareBar");
+  const thumbs = $("#compareThumbs");
+  const countEl = $("#compareCountText");
+  if (!bar || !thumbs || !countEl) return;
+  if (compareIds.length === 0) {
+    bar.classList.add("hidden");
+    bar.classList.remove("flex");
+    return;
+  }
+  bar.classList.remove("hidden");
+  bar.classList.add("flex");
+  countEl.textContent = compareIds.length;
+  thumbs.innerHTML = compareIds
+    .map((id) => PRODUCTS.find((p) => p.id === id))
+    .filter(Boolean)
+    .map(
+      (p) =>
+        `<div class="flex items-center gap-1.5 bg-slate-900 border border-white/15 rounded-lg px-2 py-1">
+          <img src="${p.cutout}" alt="${escapeHtml(p.name)}" class="w-6 h-6 object-contain" />
+          <span class="text-[11px] font-bold text-white hidden sm:inline">${escapeHtml(p.name)}</span>
+        </div>`
+    )
+    .join("");
+}
+
+function openCompareModal() {
+  const body = $("#compareTableBody");
+  if (!body) return;
+  const list = compareIds.map((id) => PRODUCTS.find((p) => p.id === id)).filter(Boolean);
+  if (list.length === 0) return;
+
+  body.innerHTML = list
+    .map(
+      (p) => `
+      <div class="bg-slate-900/90 border border-white/10 rounded-2xl p-4 flex flex-col justify-between gap-3">
+        <div>
+          <div class="h-36 flex items-center justify-center bg-slate-950 rounded-xl p-3 mb-3">
+            <img src="${p.cutout}" alt="${escapeHtml(p.name)}" class="max-h-full max-w-full object-contain" />
+          </div>
+          <div class="text-[10px] font-hud uppercase tracking-widest" style="color:${escapeHtml(p.accent)}">${escapeHtml(p.categoryLabel)}</div>
+          <h4 class="font-cyber font-bold text-lg text-white">${escapeHtml(p.name)}</h4>
+          <div class="flex items-center justify-between mt-1.5 pb-2 border-b border-white/10">
+            <span class="font-cyber font-extrabold text-2xl text-amber-300">${p.priceDisplay}</span>
+            <span class="text-[11px] font-bold ${p.stock > 0 ? "text-emerald-300" : "text-amber-300"}">${p.stock > 0 ? `${p.stock} en Cusco` : "Bajo Pedido"}</span>
+          </div>
+          <ul class="space-y-1 mt-2.5 text-xs text-slate-300">
+            ${(p.specs || []).map((s) => `<li>▸ ${escapeHtml(s)}</li>`).join("")}
+          </ul>
+          <p class="text-[11px] text-slate-400 mt-2">${escapeHtml(p.includes)}</p>
+        </div>
+        <button type="button" data-cmp-add="${p.id}" class="w-full h-10 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-hud font-bold text-xs uppercase tracking-wider">
+          + Añadir al Carrito
+        </button>
+      </div>
+    `
+    )
+    .join("");
+
+  $$("[data-cmp-add]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      addToCart(btn.dataset.cmpAdd, 1);
+      $("#compareModalBackdrop")?.classList.add("hidden");
+      $("#compareModalBackdrop")?.classList.remove("flex");
+      openCart();
+    });
+  });
+
+  $("#compareModalBackdrop")?.classList.remove("hidden");
+  $("#compareModalBackdrop")?.classList.add("flex");
+}
+
+/* ===========================
+   KOALA AI CONVERSATIONAL ADVISOR
+   =========================== */
+function appendChatBubble(text, isUser = false, recs = [], addonNote = "") {
+  const area = $("#chatMessages");
+  if (!area) return;
+  const row = document.createElement("div");
+  row.className = isUser ? "flex justify-end" : "flex justify-start";
+
+  const bubble = document.createElement("div");
+  bubble.className = isUser
+    ? "max-w-[85%] rounded-2xl rounded-tr-sm px-3.5 py-2.5 bg-cyan-400 text-slate-950 font-semibold"
+    : "max-w-[92%] rounded-2xl rounded-tl-sm px-3.5 py-2.5 bg-slate-900 border border-white/10 text-slate-200 space-y-2.5";
+
+  const pText = document.createElement("p");
+  pText.textContent = text;
+  bubble.appendChild(pText);
+
+  if (addonNote) {
+    const note = document.createElement("div");
+    note.className = "text-[11px] px-2.5 py-1.5 rounded-lg bg-amber-400/15 border border-amber-400/35 text-amber-200";
+    note.textContent = addonNote;
+    bubble.appendChild(note);
   }
 
-  // Daily Countdown Timer
-  function updateCountdown() {
-    const now = new Date();
-    const end = new Date(now);
-    end.setHours(23, 59, 59, 999);
-    const seconds = Math.max(0, Math.floor((end - now) / 1000));
-    const h = String(Math.floor(seconds / 3600)).padStart(2, "0");
-    const m = String(Math.floor((seconds % 3600) / 60)).padStart(2, "0");
-    const s = String(seconds % 60).padStart(2, "0");
-    const countdownEl = $("#countdown");
-    if (countdownEl) countdownEl.textContent = `${h}:${m}:${s}`;
+  if (recs.length > 0) {
+    const cardsWrap = document.createElement("div");
+    cardsWrap.className = "space-y-2 pt-1";
+    recs.forEach((p) => {
+      const card = document.createElement("div");
+      card.className = "flex items-center gap-2.5 p-2 rounded-xl bg-slate-950/90 border border-white/10";
+      card.innerHTML = `
+        <img src="${p.cutout}" alt="${escapeHtml(p.name)}" class="w-11 h-11 object-contain flex-shrink-0" />
+        <div class="flex-1 min-w-0">
+          <div class="font-bold text-white truncate">${escapeHtml(p.name)}</div>
+          <div class="text-[11px] text-amber-300 font-bold">${p.priceDisplay} · <span class="${p.stock > 0 ? "text-emerald-300" : "text-slate-400"}">${p.stock > 0 ? `${p.stock} en Cusco` : "Bajo pedido"}</span></div>
+        </div>
+        <button type="button" data-chat-add="${p.id}" class="px-2.5 py-1.5 rounded-lg bg-cyan-400 text-slate-950 font-hud font-bold text-[10px] uppercase">+ Carrito</button>
+      `;
+      cardsWrap.appendChild(card);
+    });
+    bubble.appendChild(cardsWrap);
   }
 
-  // Initial runs
-  saveCart();
-  updateTabButtons();
-  renderProducts();
+  row.appendChild(bubble);
+  area.appendChild(row);
+  area.scrollTop = area.scrollHeight;
+}
+
+function resetChat() {
+  chatHistory = [];
+  const area = $("#chatMessages");
+  if (area) area.innerHTML = "";
+  appendChatBubble(
+    "¡Hola! Soy el Asesor IA de VAYOTECH Cusco. Cuéntame para qué buscas tus audífonos (gaming FPS, bajos, estudio, diario), tu presupuesto en S/ o si tu celular usa USB-C y te recomiendo al instante.",
+    false
+  );
+}
+
+function handleChatQuery(rawText) {
+  const q = rawText.trim();
+  if (!q) return;
+  appendChatBubble(q, true);
+  chatHistory.push({ user: true, text: q });
+
+  const lower = q.toLowerCase();
+  const budgetMatch = lower.match(/(?:s\/\.?\s*(\d{2,3}))|(\d{2,3})\s*(?:soles|lucas|pen)/i) || lower.match(/\b(\d{2,3})\b/);
+  const budget = budgetMatch ? Number(budgetMatch[1] || budgetMatch[2]) : null;
+
+  let tag = null;
+  if (/(fps|gaming|warzone|dota|valorant|free\s*fire|pasos|juego)/.test(lower)) tag = "fps";
+  else if (/(bajo|bass|grave|punch|urbano|edm|reggaeton)/.test(lower)) tag = "bass";
+  else if (/(estudio|monitoreo|planar|audi[oó]filo|m[uú]sico|hifi|hi-fi)/.test(lower)) tag = "studio";
+  else if (/(bluetooth|tws|inal[aá]mbrico|cable|adaptador)/.test(lower)) tag = "wireless_upgrade";
+  else if (/(diario|clase|llamada|barato|econ[oó]mico|universidad)/.test(lower)) tag = "daily";
+
+  const needsUsbC = /(usb-c|usbc|type-c|typec|sin jack|iphone 15|iphone 16)/.test(lower);
+
+  let candidates = PRODUCTS.filter((p) => {
+    if (tag && !(p.audioTags || []).includes(tag)) return false;
+    if (budget && p.price > budget) return false;
+    return true;
+  });
+
+  if (candidates.length === 0 && budget) {
+    candidates = PRODUCTS.filter((p) => p.price <= budget);
+  }
+  if (candidates.length === 0) {
+    candidates = PRODUCTS.filter((p) => p.stock > 0);
+  }
+
+  candidates.sort((a, b) => {
+    if ((a.stock > 0) !== (b.stock > 0)) return b.stock > 0 ? 1 : -1;
+    if (a.isNew2026 !== b.isNew2026) return b.isNew2026 ? -1 : 1;
+    return budget ? b.price - a.price : a.index - b.index;
+  });
+
+  const top = candidates.slice(0, 3);
+  const addonNote = needsUsbC
+    ? "💡 Como usas USB-C sin jack 3.5mm, puedes combinarlo con el Adaptador USB-C a 3.5mm (+S/ 10.00) o el Cable KZ Plateado USB-C (+S/ 30.00), ambos en stock en Cusco."
+    : "";
+
+  const replyText =
+    top.length > 0
+      ? `Encontré ${top.length} opciones ideales${budget ? ` dentro de S/ ${budget}` : ""} (priorizando stock inmediato en Cusco):`
+      : "Aquí tienes nuestras opciones más recomendadas en stock:";
+
+  appendChatBubble(replyText, false, top, addonNote);
+  chatHistory.push({ user: false, text: `${replyText} (${top.map((x) => x.name).join(", ")})` });
+
+  clearTimeout(chatDebounceTimer);
+  chatDebounceTimer = setTimeout(() => {
+    sendN8nEvent({
+      tipo: "consulta_chatbot",
+      idEvento: `ASESOR-${Date.now()}`,
+      cliente: clientName || "Visitante Web",
+      preguntaCliente: chatHistory.slice(-6).map((h) => `${h.user ? "Cliente" : "Asesor"}: ${h.text}`).join("\n"),
+      timestamp: new Date().toISOString()
+    });
+  }, 6000);
+}
+
+/* ===========================
+   LIVE SOCIAL PROOF TOAST
+   =========================== */
+function initSocialToast() {
+  if (toastMuted) return;
+  const events = [
+    ["Entrega confirmada en Cusco", "1x KZ Castor Pro 2 · Real Plaza Cusco"],
+    ["Pedido enviado", "1x KZ EDX Pro + Estuche · UNSAAC"],
+    ["Stock actualizado", "1x KZ AXAS Gaming · Última unidad en Cusco"]
+  ];
+  let idx = 0;
+  const toast = $("#liveToast");
+  if (!toast) return;
+
+  const fire = () => {
+    if (toastMuted) return;
+    const [title, body] = events[idx % events.length];
+    $("#liveToastTitle").textContent = title;
+    $("#liveToastBody").textContent = body;
+    toast.classList.remove("-translate-y-6", "opacity-0");
+    setTimeout(() => {
+      toast.classList.add("-translate-y-6", "opacity-0");
+    }, 4200);
+    idx += 1;
+  };
+
+  setTimeout(() => {
+    fire();
+    setInterval(fire, 18000);
+  }, 5500);
+}
+
+/* ===========================
+   BOOT & EVENT WIRING
+   =========================== */
+document.addEventListener("DOMContentLoaded", async () => {
+  await loadCatalog();
+  cart = readCart();
+
+  // Dynamic meta stats
+  if (CATALOG?.meta) {
+    $("#tickerStockText").textContent = `${CATALOG.meta.totalUnits} UNIDADES EN STOCK CUSCO · ${CATALOG.meta.inStockModels} MODELOS ENTREGA INMEDIATA`;
+    $("#heroStockUnitsText").textContent = `${CATALOG.meta.totalUnits} unidades físicas en Cusco`;
+    $("#kpiTotalUnits").textContent = CATALOG.meta.totalUnits;
+    $("#kpiStockModels").textContent = CATALOG.meta.inStockModels;
+    $("#badgeTabAll").textContent = CATALOG.meta.totalModels;
+    $("#badgeTabStock").textContent = CATALOG.meta.inStockModels;
+    $("#badgeTabPreorder").textContent = CATALOG.meta.preorderModels;
+  }
+
+  if (clientName) {
+    $("#greetingChipLabel").textContent = `Hola, ${clientName}`;
+  }
+
+  updateHeroStage(0);
+  heroInterval = setInterval(() => updateHeroStage(heroIndex + 1), 5000);
+  startDispatchCountdown();
+  renderCatalog();
+  renderReadyPacks();
+  initPackBuilder();
   renderCart();
-  updateCountdown();
-  setInterval(updateCountdown, 1000);
+  renderReviews();
+  refreshIcons();
+  initThreeHero();
+  initGsapAnimations();
+  initSocialToast();
+  resetChat();
+
+  if (new URLSearchParams(window.location.search).get("admin") === "1") {
+    openAdminModal();
+  }
+
+  // Hero events
+  $("#heroDots")?.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-hdot]");
+    if (!btn) return;
+    clearInterval(heroInterval);
+    updateHeroStage(Number(btn.dataset.hdot));
+  });
+  $("#heroCutoutImg")?.addEventListener("click", (e) => {
+    if (e.target.dataset.pid) openDetailModal(e.target.dataset.pid);
+  });
+  $("#heroDetailBtn")?.addEventListener("click", (e) => openDetailModal(e.currentTarget.dataset.pid));
+  $("#heroAddBtn")?.addEventListener("click", (e) => {
+    addToCart(e.currentTarget.dataset.pid, 1);
+    openCart();
+  });
+
+  // Navbar quick tabs
+  $$("[data-nav-tab]").forEach((link) => {
+    link.addEventListener("click", () => {
+      activeTab = link.dataset.navTab;
+      syncFilterUI();
+      renderCatalog();
+    });
+  });
+
+  // Tabs, categories, advisor, visual mode
+  $$(".tab-pill").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      activeTab = btn.dataset.tab;
+      syncFilterUI();
+      renderCatalog();
+    });
+  });
+
+  $$("#categoryChips .chip-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      activeCategory = btn.dataset.cat;
+      syncFilterUI();
+      renderCatalog();
+    });
+  });
+
+  $$("#advisorGrid .advisor-pill").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      activeAudioTag = activeAudioTag === btn.dataset.audio ? null : btn.dataset.audio;
+      syncFilterUI();
+      renderCatalog();
+      $("#catalogo")?.scrollIntoView({ behavior: "smooth" });
+    });
+  });
+
+  $("#clearAudioFilterBtn")?.addEventListener("click", () => {
+    activeAudioTag = null;
+    syncFilterUI();
+    renderCatalog();
+  });
+
+  $("#modeCutoutBtn")?.addEventListener("click", () => {
+    globalVisualMode = "cutout";
+    syncFilterUI();
+    renderCatalog();
+  });
+  $("#modeFlyerBtn")?.addEventListener("click", () => {
+    globalVisualMode = "flyer";
+    syncFilterUI();
+    renderCatalog();
+  });
+
+  $("#searchInput")?.addEventListener("input", renderCatalog);
+  $("#sortSelect")?.addEventListener("change", renderCatalog);
+
+  $("#focusSearchBtn")?.addEventListener("click", () => {
+    $("#catalogo")?.scrollIntoView({ behavior: "smooth" });
+    setTimeout(() => $("#searchInput")?.focus(), 250);
+  });
+
+  // Product Grid delegation
+  $("#productGrid")?.addEventListener("click", (e) => {
+    const toggleBtn = e.target.closest("[data-card-toggle]");
+    if (toggleBtn) {
+      e.stopPropagation();
+      const id = toggleBtn.dataset.cardToggle;
+      const p = PRODUCTS.find((x) => x.id === id);
+      const card = toggleBtn.closest(".cyber-card");
+      const stage = card?.querySelector(".card-visual-stage");
+      const img = stage?.querySelector("img");
+      if (!p || !img || !stage) return;
+      const showingFlyer = stage.classList.toggle("is-flyer-mode");
+      img.src = showingFlyer ? p.flyer : p.cutout;
+      img.className = showingFlyer ? "flyer-img w-full h-full object-cover" : "cutout-img max-h-[84%] max-w-[86%] object-contain";
+      toggleBtn.textContent = showingFlyer ? "🎧 3D" : "🖼️ Flyer";
+      return;
+    }
+
+    const swapBtn = e.target.closest("[data-sec-swap]");
+    if (swapBtn) {
+      e.stopPropagation();
+      const id = swapBtn.dataset.secSwap;
+      const p = PRODUCTS.find((x) => x.id === id);
+      const img = swapBtn.closest(".card-visual-stage")?.querySelector("img");
+      if (!p || !p.secCutout || !img) return;
+      img.src = img.src.includes("_sec.webp") ? p.cutout : p.secCutout;
+      return;
+    }
+
+    const cmpBtn = e.target.closest("[data-compare]");
+    if (cmpBtn) {
+      e.stopPropagation();
+      toggleCompare(cmpBtn.dataset.compare);
+      return;
+    }
+
+    const addBtn = e.target.closest("[data-add]");
+    if (addBtn) {
+      addToCart(addBtn.dataset.add, 1);
+      openCart();
+      return;
+    }
+
+    const detailEl = e.target.closest("[data-detail]");
+    if (detailEl) {
+      openDetailModal(detailEl.dataset.detail);
+    }
+  });
+
+  // Cart events
+  $("#openCartBtn")?.addEventListener("click", openCart);
+  $("#closeCartBtn")?.addEventListener("click", closeCart);
+  $("#cartBackdrop")?.addEventListener("click", closeCart);
+  $("#checkoutDeliverySelect")?.addEventListener("change", renderCart);
+  $("#checkoutWhatsappBtn")?.addEventListener("click", submitCartWhatsApp);
+
+  $("#cartItemsContainer")?.addEventListener("click", (e) => {
+    const qtyBtn = e.target.closest("[data-cqty]");
+    if (qtyBtn) {
+      changeCartQty(qtyBtn.dataset.cqty, Number(qtyBtn.dataset.delta));
+      return;
+    }
+    const remBtn = e.target.closest("[data-crem]");
+    if (remBtn) {
+      delete cart[remBtn.dataset.crem];
+      saveCart();
+      renderCart();
+    }
+  });
+
+  // Modals & Keyboard
+  $("#closeDetailModalBtn")?.addEventListener("click", closeDetailModal);
+  $("#detailModalBackdrop")?.addEventListener("click", (e) => {
+    if (e.target === $("#detailModalBackdrop")) closeDetailModal();
+  });
+
+  $("#openNameChipBtn")?.addEventListener("click", () => {
+    $("#nameModalBackdrop")?.classList.remove("hidden");
+    $("#nameModalBackdrop")?.classList.add("flex");
+  });
+  $("#closeNameModalBtn")?.addEventListener("click", () => {
+    $("#nameModalBackdrop")?.classList.add("hidden");
+    $("#nameModalBackdrop")?.classList.remove("flex");
+  });
+  $("#nameForm")?.addEventListener("submit", (e) => {
+    e.preventDefault();
+    clientName = ($("#clientNameInput")?.value || "").trim();
+    localStorage.setItem("vt_client_name", clientName);
+    if (clientName) $("#greetingChipLabel").textContent = `Hola, ${clientName}`;
+    $("#nameModalBackdrop")?.classList.add("hidden");
+    $("#nameModalBackdrop")?.classList.remove("flex");
+    showActionToast(`¡Listo, ${clientName}! Tu nombre se incluirá en tus pedidos.`);
+  });
+
+  $("#openReviewBtn")?.addEventListener("click", () => {
+    $("#reviewModalBackdrop")?.classList.remove("hidden");
+    $("#reviewModalBackdrop")?.classList.add("flex");
+  });
+  $("#closeReviewModalBtn")?.addEventListener("click", () => {
+    $("#reviewModalBackdrop")?.classList.add("hidden");
+    $("#reviewModalBackdrop")?.classList.remove("flex");
+  });
+  $("#reviewForm")?.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const author = $("#reviewAuthorInput").value.trim();
+    const city = $("#reviewCityInput").value.trim();
+    const text = $("#reviewTextInput").value.trim();
+    if (!author || !text) return;
+    let extra = [];
+    try {
+      extra = JSON.parse(localStorage.getItem("vt_user_reviews") || "[]");
+    } catch {}
+    extra.unshift({ author, city, text });
+    localStorage.setItem("vt_user_reviews", JSON.stringify(extra));
+    renderReviews();
+    sendN8nEvent({
+      tipo: "consulta_chatbot",
+      idEvento: `OPINION-${Date.now()}`,
+      cliente: author,
+      preguntaCliente: `OPINIÓN PARA REVISIÓN\nZona: ${city || "Cusco"}\n${text}`,
+      timestamp: new Date().toISOString()
+    });
+    $("#reviewModalBackdrop")?.classList.add("hidden");
+    $("#reviewModalBackdrop")?.classList.remove("flex");
+    e.target.reset();
+    showActionToast("¡Gracias por compartir tu experiencia!");
+  });
+
+  $("#openAdminBtn")?.addEventListener("click", openAdminModal);
+  $("#closeAdminModalBtn")?.addEventListener("click", () => {
+    $("#adminModalBackdrop")?.classList.add("hidden");
+    $("#adminModalBackdrop")?.classList.remove("flex");
+  });
+  $("#copyInventoryJsonBtn")?.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(buildInventoryExportJson());
+      showActionToast("inventory.json copiado al portapapeles");
+    } catch {
+      showActionToast("Usa Descargar inventory.json");
+    }
+  });
+  $("#downloadInventoryJsonBtn")?.addEventListener("click", () => {
+    const blob = new Blob([buildInventoryExportJson()], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "inventory.json";
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  $("#muteToastBtn")?.addEventListener("click", () => {
+    toastMuted = true;
+    localStorage.setItem("vt_toast_muted", "1");
+    $("#liveToast")?.classList.add("-translate-y-6", "opacity-0");
+  });
+
+  // Comparator events
+  $("#openCompareModalBtn")?.addEventListener("click", openCompareModal);
+  $("#clearCompareBtn")?.addEventListener("click", () => {
+    compareIds = [];
+    renderCompareBar();
+    renderCatalog();
+  });
+  $("#closeCompareModalBtn")?.addEventListener("click", () => {
+    $("#compareModalBackdrop")?.classList.add("hidden");
+    $("#compareModalBackdrop")?.classList.remove("flex");
+  });
+  $("#compareModalBackdrop")?.addEventListener("click", (e) => {
+    if (e.target === $("#compareModalBackdrop")) {
+      $("#compareModalBackdrop")?.classList.add("hidden");
+      $("#compareModalBackdrop")?.classList.remove("flex");
+    }
+  });
+
+  // Koala AI Chat events
+  $("#openChatBtn")?.addEventListener("click", () => {
+    $("#chatModalBackdrop")?.classList.remove("hidden");
+    $("#chatModalBackdrop")?.classList.add("flex");
+    setTimeout(() => $("#chatInput")?.focus(), 100);
+  });
+  $("#closeChatModalBtn")?.addEventListener("click", () => {
+    $("#chatModalBackdrop")?.classList.add("hidden");
+    $("#chatModalBackdrop")?.classList.remove("flex");
+  });
+  $("#chatModalBackdrop")?.addEventListener("click", (e) => {
+    if (e.target === $("#chatModalBackdrop")) {
+      $("#chatModalBackdrop")?.classList.add("hidden");
+      $("#chatModalBackdrop")?.classList.remove("flex");
+    }
+  });
+  $("#resetChatBtn")?.addEventListener("click", resetChat);
+  $("#chatForm")?.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const inp = $("#chatInput");
+    if (!inp) return;
+    const val = inp.value;
+    inp.value = "";
+    handleChatQuery(val);
+  });
+  $("#chatQuickChips")?.addEventListener("click", (e) => {
+    const chip = e.target.closest("[data-qchip]");
+    if (chip) handleChatQuery(chip.dataset.qchip);
+  });
+  $("#chatMessages")?.addEventListener("click", (e) => {
+    const addBtn = e.target.closest("[data-chat-add]");
+    if (addBtn) {
+      addToCart(addBtn.dataset.chatAdd, 1);
+      openCart();
+    }
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      closeDetailModal();
+      closeCart();
+    }
+    if ((e.key === "/" || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k")) && document.activeElement?.tagName !== "INPUT") {
+      e.preventDefault();
+      $("#catalogo")?.scrollIntoView({ behavior: "smooth" });
+      $("#searchInput")?.focus();
+    }
+  });
 });

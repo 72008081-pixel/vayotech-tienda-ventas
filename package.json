@@ -1,0 +1,12 @@
+{
+  "name": "vayotech-tienda-ventas",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "VAYOTECH IMPORT CUSCO - Tienda Virtual Cyberpunk Pro y Catálogo Oficial KZ",
+  "scripts": {
+    "sync": "node scripts/sync-catalog.mjs",
+    "validate": "node scripts/validate-store.mjs",
+    "serve": "node scripts/dev-server.mjs"
+  }
+}
