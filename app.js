@@ -345,7 +345,7 @@ function submitCartWhatsApp() {
   });
 
   const msg = [
-    "🎧 *¡HOLA ULIANOV! QUIERO CONFIRMAR MI PEDIDO VAYOTECH CUSCO:*",
+    "🎧 *¡HOLA VAYOTECH! QUIERO CONFIRMAR MI PEDIDO EN CUSCO:*",
     "",
     "*PRODUCTOS:*",
     ...lines,
@@ -358,7 +358,7 @@ function submitCartWhatsApp() {
     `📍 *Entrega:* ${deliveryLabel}`,
     `💳 *Pago:* ${payment}`,
     "",
-    "¿Me confirmas disponibilidad para coordinar la entrega? ¡Gracias!"
+    "¿Me confirmas disponibilidad para coordinar la entrega? ¡Muchas gracias!"
   ].join("\n");
 
   window.open(`https://wa.me/${WHATSAPP_MAIN}?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
@@ -419,34 +419,34 @@ function startDispatchCountdown() {
 
 function initCyberCanvas() {
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const canvas = $("#heroCanvas");
+  const canvas = $("#bgParticlesCanvas");
   if (!canvas) return;
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
 
-  const isMobile = window.innerWidth < 768;
-  const count = isMobile ? 22 : 44;
+  const wNow = window.innerWidth;
+  const count = wNow < 640 ? 24 : wNow < 1024 ? 40 : 58;
+  const colors = ["rgba(0, 229, 255, 0.55)", "rgba(255, 0, 153, 0.45)", "rgba(245, 255, 117, 0.40)"];
   const particles = Array.from({ length: count }, (_, i) => ({
     x: Math.random(),
     y: Math.random(),
-    r: 1.2 + Math.random() * 2.2,
-    vy: 0.0004 + Math.random() * 0.0008,
-    color: i % 3 === 0 ? "rgba(255, 0, 153, 0.55)" : "rgba(0, 229, 255, 0.55)"
+    r: 1.3 + Math.random() * 2.4,
+    vx: 0.00018 + Math.random() * 0.00042,
+    vy: -0.00025 - Math.random() * 0.00055,
+    color: colors[i % colors.length]
   }));
 
   const resize = () => {
-    canvas.width = canvas.parentElement?.clientWidth || window.innerWidth;
-    canvas.height = canvas.parentElement?.clientHeight || 520;
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
   };
   resize();
   window.addEventListener("resize", resize);
 
-  let running = true;
-  if ("IntersectionObserver" in window) {
-    new IntersectionObserver((entries) => {
-      running = entries[0]?.isIntersecting ?? true;
-    }).observe(canvas);
-  }
+  let running = !document.hidden;
+  document.addEventListener("visibilitychange", () => {
+    running = !document.hidden;
+  });
 
   const loop = () => {
     requestAnimationFrame(loop);
@@ -455,25 +455,27 @@ function initCyberCanvas() {
     const h = canvas.height;
     ctx.clearRect(0, 0, w, h);
 
-    // Subtle Neo-Tokyo horizon perspective lines
-    ctx.strokeStyle = "rgba(0, 229, 255, 0.07)";
-    ctx.lineWidth = 1;
-    const cx = w * 0.5;
-    const hy = h * 0.65;
-    for (let i = -5; i <= 5; i++) {
-      ctx.beginPath();
-      ctx.moveTo(cx + i * 40, hy);
-      ctx.lineTo(cx + i * 240, h);
-      ctx.stroke();
-    }
+    for (let i = 0; i < particles.length; i++) {
+      const pt = particles[i];
+      pt.x += pt.vx;
+      pt.y += pt.vy;
+      if (pt.x > 1.02) pt.x = -0.02;
+      if (pt.y < -0.02) pt.y = 1.02;
 
-    for (const pt of particles) {
-      pt.y -= pt.vy;
-      if (pt.y < 0) pt.y = 1;
+      const px = pt.x * w;
+      const py = pt.y * h;
       ctx.fillStyle = pt.color;
       ctx.beginPath();
-      ctx.arc(pt.x * w, pt.y * h, pt.r, 0, Math.PI * 2);
+      ctx.arc(px, py, pt.r, 0, Math.PI * 2);
       ctx.fill();
+
+      // Subtle flowing stream tail
+      ctx.strokeStyle = pt.color.replace(/[\d.]+\)$/, "0.18)");
+      ctx.lineWidth = pt.r * 0.8;
+      ctx.beginPath();
+      ctx.moveTo(px, py);
+      ctx.lineTo(px - pt.vx * w * 18, py - pt.vy * h * 18);
+      ctx.stroke();
     }
   };
   loop();
@@ -598,14 +600,6 @@ function renderCatalog() {
                     </div>`
                   : ""
               }
-              <button type="button" data-card-mode="${p.id}" class="card-mode-btn" aria-label="Cambiar vista de imagen de ${escapeHtml(p.name)}">
-                ${mode === "cutout" ? "🖼️ Flyer" : mode === "flyer" ? "📱 9:16" : "🎧 3D"}
-              </button>
-              ${
-                p.secCutout && mode === "cutout"
-                  ? `<button type="button" data-sec-swap="${p.id}" class="card-swap-btn" aria-label="Cambiar variante de ${escapeHtml(p.name)}">⇄ Variante</button>`
-                  : ""
-              }
             </div>
             <div class="card-body">
               <div class="card-cat" style="color:${escapeHtml(p.accent)}">${escapeHtml(p.categoryLabel)}</div>
@@ -621,8 +615,7 @@ function renderCatalog() {
               <span class="card-price">${p.priceDisplay}</span>
             </div>
             <div class="card-actions">
-              <button type="button" data-compare="${p.id}" class="btn-mini ${compareIds.includes(p.id) ? "active" : ""}" aria-label="Comparar ${escapeHtml(p.name)}">⚖️</button>
-              <button type="button" data-detail="${p.id}" class="btn-mini">Ficha</button>
+              <button type="button" data-compare="${p.id}" class="btn-mini ${compareIds.includes(p.id) ? "active" : ""}" aria-label="Comparar ${escapeHtml(p.name)}" title="Comparar">⚖️</button>
               <button type="button" data-add="${p.id}" class="${inStock ? "btn-add-stock" : "btn-add-order"}">${inStock ? "+ Carrito" : "Reservar"}</button>
             </div>
           </div>
@@ -634,9 +627,9 @@ function renderCatalog() {
 
 function syncFilterUI() {
   $$(".tab-pill").forEach((b) => b.classList.toggle("active", b.dataset.tab === activeTab));
-  $$("#categoryChips .chip-btn").forEach((b) => b.classList.toggle("active", b.dataset.cat === activeCategory));
-  $$("#budgetChips .chip-btn").forEach((b) => b.classList.toggle("active", b.dataset.budget === activeBudget));
-  $$("#connectorChips .chip-btn").forEach((b) => b.classList.toggle("active", b.dataset.conn === activeConn));
+  if ($("#categorySelect")) $("#categorySelect").value = activeCategory;
+  if ($("#budgetSelect")) $("#budgetSelect").value = activeBudget;
+  if ($("#connectorSelect")) $("#connectorSelect").value = activeConn;
   $$("#advisorGrid .advisor-btn").forEach((b) => b.classList.toggle("active", b.dataset.audio === activeAudioTag));
   if ($("#clearAudioFilterBtn")) $("#clearAudioFilterBtn").style.display = activeAudioTag ? "inline-block" : "none";
 
@@ -702,7 +695,7 @@ function openDetailModal(id) {
 
         <div style="display:flex; flex-wrap:wrap; gap:8px;">
           <button type="button" id="modalAddBtn" class="btn-cyber-primary" style="flex:1; justify-content:center;">${p.stock > 0 ? "+ Añadir al Carrito" : "+ Añadir a Reserva"}</button>
-          <a href="https://wa.me/${WHATSAPP_MAIN}?text=${encodeURIComponent(`Hola Ulianov, me interesa el modelo ${p.name} (${p.priceDisplay}). ¿Me das más detalles?`)}" target="_blank" rel="noopener" class="btn-cyber-gold">💬 WhatsApp</a>
+          <a href="https://wa.me/${WHATSAPP_MAIN}?text=${encodeURIComponent(`Hola Vayotech, me interesa el modelo ${p.name} (${p.priceDisplay}). ¿Me das más detalles?`)}" target="_blank" rel="noopener" class="btn-cyber-gold">💬 WhatsApp</a>
           <button type="button" id="modalCopyLinkBtn" class="btn-mini" style="height:46px; padding:0 14px;">🔗 Copiar enlace</button>
         </div>
       </div>
@@ -751,25 +744,36 @@ function renderReadyPacks() {
 
   const packs = [
     {
-      title: "Pack Gaming FPS Pro",
-      badge: "ESPORTS 2026",
-      accent: "#00E5FF",
-      ids: ["29_kz_axas", "26_adaptador_usbc", "27_estuche_kz"],
-      desc: "KZ AXAS + Adaptador USB-C + Estuche Rígido KZ con promo de S/ 10.00."
-    },
-    {
-      title: "Pack Audiófilo Planar 2026",
-      badge: "TOP CALIDAD",
-      accent: "#F5FF75",
-      ids: ["28_kz_castor_pro_2", "24_cable_kz_silver", "27_estuche_kz"],
-      desc: "KZ Castor Pro 2 + Cable Plateado KZ + Estuche Rígido KZ a S/ 10.00."
-    },
-    {
-      title: "Pack Gamer Best-Seller",
-      badge: "CALIDAD / PRECIO",
+      title: "Pack Misio Pro",
+      badge: "PRECIO JUSTO · CALIDAD",
       accent: "#00FF88",
+      timed: true,
+      ids: ["13_kz_edx_lite", "26_adaptador_usbc", "27_estuche_kz"],
+      desc: "KZ EDX Lite + Adaptador USB-C + Estuche Rígido KZ (a S/ 10 promo). ¡Para empezar con audio real sin gastar de más!"
+    },
+    {
+      title: "Pack Calidad-Precio",
+      badge: "EL MÁS PEDIDO EN CUSCO",
+      accent: "#00E5FF",
+      timed: false,
       ids: ["03_kz_edx_pro", "26_adaptador_usbc", "27_estuche_kz"],
-      desc: "KZ EDX Pro + Adaptador USB-C 3.5mm + Estuche Rígido KZ a S/ 10.00."
+      desc: "KZ EDX Pro + Adaptador USB-C 3.5mm + Estuche Rígido KZ (a S/ 10 promo). Potencia y bajos definidos al toque."
+    },
+    {
+      title: "Pack Rankeadas FPS",
+      badge: "MODO COMPETITIVO",
+      accent: "#FF0099",
+      timed: true,
+      ids: ["29_kz_axas", "26_adaptador_usbc", "27_estuche_kz"],
+      desc: "KZ AXAS + Adaptador USB-C + Estuche Rígido KZ (a S/ 10 promo). Escucha cada paso con ventaja en Warzone o Valorant."
+    },
+    {
+      title: "Pack Para Gente Fina",
+      badge: "AUDIÓFILO PREMIUM",
+      accent: "#F5FF75",
+      timed: true,
+      ids: ["28_kz_castor_pro_2", "24_cable_kz_silver", "27_estuche_kz"],
+      desc: "KZ Castor Pro 2 Planar + Cable Plateado KZ + Estuche Rígido KZ (a S/ 10 promo). Calidad de estudio al máximo nivel."
     }
   ];
 
@@ -781,20 +785,21 @@ function renderReadyPacks() {
       return `
         <div class="pack-card">
           <div>
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-              <span style="font-size:10px; font-weight:800; color:${pk.accent}; letter-spacing:0.1em;">${pk.badge}</span>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+              <span style="font-size:10px; font-weight:800; color:${pk.accent}; letter-spacing:0.08em;">${pk.badge}</span>
               <span style="font-size:11px; font-weight:700; color:var(--emerald);">Ahorra ${money(regularSum - packTotal)}</span>
             </div>
+            ${pk.timed ? `<div class="combo-countdown" style="margin-top:6px;">⏱ Cierra en <span class="pack-timer-val">03:59:59</span></div>` : ""}
             <div class="pack-thumbs">
               ${prods.map((p) => `<img src="${p.cutout}" width="${p.cutoutW}" height="${p.cutoutH}" alt="${escapeHtml(p.name)}" class="pack-thumb" />`).join("")}
             </div>
-            <h3 style="margin:0 0 4px; font-family:var(--font-cond); font-style:italic; font-weight:900; font-size:24px;">${pk.title}</h3>
+            <h3 style="margin:0 0 4px; font-family:var(--font-cond); font-style:italic; font-weight:900; font-size:23px;">${pk.title}</h3>
             <p class="sec-sub">${pk.desc}</p>
           </div>
           <div style="display:flex; align-items:center; justify-content:space-between; padding-top:12px; border-top:1px solid var(--border-dim);">
             <div>
               <span style="font-size:11px; text-decoration:line-through; color:var(--text-muted); display:block;">${money(regularSum)}</span>
-              <strong class="card-price" style="font-size:28px;">${money(packTotal)}</strong>
+              <strong class="card-price" style="font-size:26px;">${money(packTotal)}</strong>
             </div>
             <button type="button" data-add-pack="${idx}" class="btn-add-stock">+ Añadir Pack</button>
           </div>
@@ -802,6 +807,24 @@ function renderReadyPacks() {
       `;
     })
     .join("");
+
+  // Live 4-hour rolling combo window timer
+  const startComboClock = () => {
+    const windowMs = 4 * 3600 * 1000;
+    const tick = () => {
+      const rem = Math.max(1000, windowMs - (Date.now() % windowMs));
+      const sec = Math.floor(rem / 1000);
+      const h = String(Math.floor(sec / 3600)).padStart(2, "0");
+      const m = String(Math.floor((sec % 3600) / 60)).padStart(2, "0");
+      const s = String(sec % 60).padStart(2, "0");
+      $$(".pack-timer-val").forEach((el) => {
+        el.textContent = `${h}:${m}:${s}`;
+      });
+    };
+    tick();
+    setInterval(tick, 1000);
+  };
+  startComboClock();
 
   $$("[data-add-pack]").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -817,11 +840,27 @@ function initPackBuilder() {
   const caseCheck = $("#builderCaseCheck");
   if (!iemSel || !upgSel || !caseCheck) return;
 
-  const inStockIems = PRODUCTS.filter((p) => p.stock > 0 && p.storeCategory === "iem");
-  const upgrades = PRODUCTS.filter((p) => p.stock > 0 && (p.storeCategory === "cables" || p.id === "26_adaptador_usbc"));
+  // Include ALL earphones & Bluetooth TWS from the full 29-product catalog
+  const allAudio = PRODUCTS.filter((p) => p.storeCategory === "iem" || p.storeCategory === "tws");
+  const inStockAudio = allAudio.filter((p) => p.stock > 0);
+  const preorderAudio = allAudio.filter((p) => p.stock <= 0);
 
-  iemSel.innerHTML = inStockIems.map((p) => `<option value="${p.id}">${escapeHtml(p.name)} — ${p.priceDisplay} (${p.stock} disp.)</option>`).join("");
-  upgSel.innerHTML = `<option value="">Ninguno (Solo audífono)</option>` + upgrades.map((p) => `<option value="${p.id}">${escapeHtml(p.name)} — ${p.priceDisplay}</option>`).join("");
+  // Include ALL cables & adapters from the catalog
+  const allUpgrades = PRODUCTS.filter((p) => p.storeCategory === "cables" || p.id === "26_adaptador_usbc");
+
+  iemSel.innerHTML =
+    `<optgroup label="⚡ Stock Inmediato en Cusco (${inStockAudio.length})">` +
+    inStockAudio.map((p) => `<option value="${p.id}">${escapeHtml(p.name)} — ${p.priceDisplay} (${p.stock} disp.)</option>`).join("") +
+    `</optgroup>` +
+    `<optgroup label="📦 Bajo Pedido / Reserva (${preorderAudio.length})">` +
+    preorderAudio.map((p) => `<option value="${p.id}">${escapeHtml(p.name)} — ${p.priceDisplay} (Bajo pedido)</option>`).join("") +
+    `</optgroup>`;
+
+  upgSel.innerHTML =
+    `<option value="">Ninguno (Solo audífono)</option>` +
+    allUpgrades
+      .map((p) => `<option value="${p.id}">${escapeHtml(p.name)} — ${p.priceDisplay} (${p.stock > 0 ? `${p.stock} disp.` : "Bajo pedido"})</option>`)
+      .join("");
 
   const getPackIds = () => {
     const ids = [iemSel.value];
@@ -868,7 +907,7 @@ function initPackBuilder() {
       timestamp: new Date().toISOString()
     });
     const listText = items.map((p) => `• 1x ${p.name} (${money(p.id === "27_estuche_kz" ? 10 : p.price)})`).join("\n");
-    const msg = `🎛️ *¡Hola Ulianov! Armé este Pack Personalizado en Vayotech:*\n\n${listText}\n\n💰 *Total Pack:* ${money(total)}\n👤 *Cliente:* ${cliente}\n\n¿Me confirmas stock para coordinar hoy?`;
+    const msg = `🎛️ *¡Hola Vayotech! Armé este Pack Personalizado en la tienda web:*\n\n${listText}\n\n💰 *Total Pack:* ${money(total)}\n👤 *Cliente:* ${cliente}\n\n¿Me confirmas disponibilidad para coordinar hoy?`;
     window.open(`https://wa.me/${WHATSAPP_MAIN}?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
   });
 }
@@ -1107,27 +1146,21 @@ document.addEventListener("DOMContentLoaded", async () => {
       renderCatalog();
     })
   );
-  $$("#categoryChips .chip-btn").forEach((btn) =>
-    btn.addEventListener("click", () => {
-      activeCategory = btn.dataset.cat;
-      syncFilterUI();
-      renderCatalog();
-    })
-  );
-  $$("#budgetChips .chip-btn").forEach((btn) =>
-    btn.addEventListener("click", () => {
-      activeBudget = btn.dataset.budget;
-      syncFilterUI();
-      renderCatalog();
-    })
-  );
-  $$("#connectorChips .chip-btn").forEach((btn) =>
-    btn.addEventListener("click", () => {
-      activeConn = btn.dataset.conn;
-      syncFilterUI();
-      renderCatalog();
-    })
-  );
+  $("#categorySelect")?.addEventListener("change", (e) => {
+    activeCategory = e.target.value;
+    syncFilterUI();
+    renderCatalog();
+  });
+  $("#budgetSelect")?.addEventListener("change", (e) => {
+    activeBudget = e.target.value;
+    syncFilterUI();
+    renderCatalog();
+  });
+  $("#connectorSelect")?.addEventListener("change", (e) => {
+    activeConn = e.target.value;
+    syncFilterUI();
+    renderCatalog();
+  });
   $$("#advisorGrid .advisor-btn").forEach((btn) =>
     btn.addEventListener("click", () => {
       activeAudioTag = activeAudioTag === btn.dataset.audio ? null : btn.dataset.audio;

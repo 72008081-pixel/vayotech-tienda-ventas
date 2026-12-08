@@ -146,7 +146,8 @@ function main() {
     throw new Error("Neither local master catalog_products.json nor data/catalog.json found.");
   }
 
-  const brand = baseCatalog.brand || {
+  const brand = {
+    ...(baseCatalog.brand || {}),
     name: "VAYOTECH IMPORT",
     subtitle: "AUDIO HI-FI & ACCESORIOS",
     whatsapp_1: "933 685 462",
@@ -157,7 +158,7 @@ function main() {
     guarantee: "Compra 100% segura · Soporte directo",
     tiktok: "@vayotechstore_peru",
     instagram: "@vayotech_import_peru",
-    facebook: "Ulianov Cuba"
+    facebook: "VAYOTECH IMPORT CUSCO"
   };
 
   const rawProducts = baseCatalog.products || [];
