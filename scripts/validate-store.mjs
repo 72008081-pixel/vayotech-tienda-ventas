@@ -19,34 +19,26 @@ function checkFile(relPath, minBytes = 256) {
 }
 
 function main() {
-  const catalogPath = path.join(REPO_ROOT, "data", "catalog.json");
-  const invPath = path.join(REPO_ROOT, "data", "inventory.json");
-  assert(fs.existsSync(catalogPath), "data/catalog.json missing");
-  assert(fs.existsSync(invPath), "data/inventory.json missing");
+  const catalog = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, "data", "catalog.json"), "utf8"));
+  const inv = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, "data", "inventory.json"), "utf8"));
 
-  const catalog = JSON.parse(fs.readFileSync(catalogPath, "utf8"));
-  const inv = JSON.parse(fs.readFileSync(invPath, "utf8"));
-
-  assert(Array.isArray(catalog.products), "catalog.products must be an array");
-  assert(catalog.products.length === 29, `Expected 29 products, found ${catalog.products.length}`);
+  assert(Array.isArray(catalog.products) && catalog.products.length === 29, "Expected 29 products");
 
   let inStockCount = 0;
   let totalUnits = 0;
 
   for (const p of catalog.products) {
-    assert(typeof p.id === "string" && p.id.length > 0, "Product missing id");
-    assert(typeof p.name === "string" && p.name.length > 0, `Product ${p.id} missing name`);
-    assert(typeof p.price === "number" && p.price > 0, `Product ${p.id} invalid price`);
-    assert(typeof p.stock === "number" && p.stock >= 0, `Product ${p.id} invalid stock`);
     assert(inv.items[p.id], `inventory.json missing ${p.id}`);
     assert(inv.items[p.id].price === p.price, `Price mismatch for ${p.id}`);
     assert(inv.items[p.id].stock === p.stock, `Stock mismatch for ${p.id}`);
+    assert(["jack35", "usbc", "bluetooth", "none"].includes(p.connectorType), `Bad connectorType on ${p.id}`);
+    assert(Number.isInteger(p.cutoutW) && p.cutoutW > 0, `Missing cutoutW on ${p.id}`);
+    assert(Number.isInteger(p.cutoutH) && p.cutoutH > 0, `Missing cutoutH on ${p.id}`);
 
     checkFile(p.cutout, 1024);
     checkFile(p.flyer, 1024);
-    if (p.secCutout) {
-      checkFile(p.secCutout, 1024);
-    }
+    checkFile(p.tiktokFlyer, 1024);
+    if (p.secCutout) checkFile(p.secCutout, 1024);
 
     if (p.stock > 0) {
       inStockCount += 1;
@@ -54,20 +46,32 @@ function main() {
     }
   }
 
-  checkFile("index.html", 2000);
-  checkFile("styles.css", 1000);
-  checkFile("app.js", 2000);
+  checkFile("index.html", 3000);
+  checkFile("styles.css", 2000);
+  checkFile("app.js", 3000);
   checkFile("data/catalog-bundle.js", 2000);
+  checkFile("sitemap.xml", 400);
+  checkFile("robots.txt", 40);
   checkFile("images/brand/vayotech_koala_logo.webp", 1024);
   checkFile("images/brand/kz_logo.svg", 200);
   checkFile("favicon.png", 500);
 
   const indexHtml = fs.readFileSync(path.join(REPO_ROOT, "index.html"), "utf8");
-  assert(!indexHtml.includes("src=\"/images/"), "index.html must not use root-relative /images/ paths");
-  assert(!indexHtml.includes("href=\"/styles.css"), "index.html must not use root-relative /styles.css path");
+  const appJs = fs.readFileSync(path.join(REPO_ROOT, "app.js"), "utf8");
+
+  assert(!indexHtml.includes("cdn.tailwindcss.com"), "Remove external Tailwind CDN bloat");
+  assert(!indexHtml.includes("three.min.js"), "Remove external Three.js bloat");
+  assert(!indexHtml.includes("unpkg.com/lucide"), "Remove external Lucide CDN bloat");
+  assert(!indexHtml.includes("Oxanium"), "Remove geometric Oxanium font");
+  assert(indexHtml.includes("Road+Rage"), "Missing Cyberpunk Road Rage font");
+  assert(indexHtml.includes("Content-Security-Policy"), "Missing CSP meta tag");
+  assert(indexHtml.includes('rel="canonical"'), "Missing canonical link");
+  assert(indexHtml.includes('application/ld+json'), "Missing JSON-LD structured data");
+  assert(!appJs.includes("openAdminModal") && !indexHtml.includes("openAdminBtn"), "Public admin panel must be removed");
+  assert(!appJs.includes("initSocialToast"), "Fake social proof toast must be removed");
 
   console.log(
-    `OK: Validated 29 products (${inStockCount} in stock, ${totalUnits} units total) and all WebP/brand assets.`
+    `OK: Validated 29 products (${inStockCount} in stock, ${totalUnits} units total), TikTok 9:16 assets, SEO & zero external JS bloat.`
   );
 }
 

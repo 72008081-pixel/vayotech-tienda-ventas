@@ -6,8 +6,11 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "..");
 const DATA_DIR = path.join(REPO_ROOT, "data");
 const INVENTORY_PATH = path.join(DATA_DIR, "inventory.json");
+const DIMS_PATH = path.join(DATA_DIR, "dimensions.json");
 const CATALOG_OUT_PATH = path.join(DATA_DIR, "catalog.json");
 const BUNDLE_OUT_PATH = path.join(DATA_DIR, "catalog-bundle.js");
+const INDEX_PATH = path.join(REPO_ROOT, "index.html");
+const SITE_URL = "https://72008081-pixel.github.io/vayotech-tienda-ventas/";
 const MASTER_LOCAL_PATH = path.resolve(
   REPO_ROOT,
   "..",
@@ -16,6 +19,9 @@ const MASTER_LOCAL_PATH = path.resolve(
   "05_data",
   "catalog_products.json"
 );
+
+const USBC_IDS = new Set(["07_kz_pisces", "24_cable_kz_silver", "25_cable_kz_m2", "26_adaptador_usbc"]);
+const BT_IDS = new Set(["19_kz_az10", "20_kz_an01", "21_kz_az09", "22_kz_az09_pro"]);
 
 function mapStoreCategory(rawCat) {
   switch (rawCat) {
@@ -49,16 +55,93 @@ function mapCategoryLabel(catKey) {
   }
 }
 
+function resolveConnectorType(id, storeCat) {
+  if (USBC_IDS.has(id)) return "usbc";
+  if (BT_IDS.has(id) || storeCat === "tws") return "bluetooth";
+  if (id === "27_estuche_kz") return "none";
+  return "jack35";
+}
+
+function writeSeoFiles(products, updatedAt) {
+  const urls = [
+    `  <url>\n    <loc>${SITE_URL}</loc>\n    <lastmod>${updatedAt}</lastmod>\n    <changefreq>daily</changefreq>\n    <priority>1.0</priority>\n  </url>`,
+    ...products.map(
+      (p) =>
+        `  <url>\n    <loc>${SITE_URL}?modelo=${encodeURIComponent(p.id)}</loc>\n    <lastmod>${updatedAt}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>${p.stock > 0 ? "0.9" : "0.7"}</priority>\n  </url>`
+    )
+  ];
+
+  const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("\n")}\n</urlset>\n`;
+  fs.writeFileSync(path.join(REPO_ROOT, "sitemap.xml"), sitemap, "utf8");
+
+  const robots = `User-agent: *\nAllow: /\n\nSitemap: ${SITE_URL}sitemap.xml\n`;
+  fs.writeFileSync(path.join(REPO_ROOT, "robots.txt"), robots, "utf8");
+}
+
+function updateIndexJsonLd(catalog) {
+  if (!fs.existsSync(INDEX_PATH)) return;
+  const html = fs.readFileSync(INDEX_PATH, "utf8");
+  const startMark = "<!-- JSONLD:START -->";
+  const endMark = "<!-- JSONLD:END -->";
+  if (!html.includes(startMark) || !html.includes(endMark)) return;
+
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "ElectronicsStore",
+        name: "VAYOTECH IMPORT CUSCO",
+        url: SITE_URL,
+        image: `${SITE_URL}images/flyers/28_kz_castor_pro_2.webp`,
+        telephone: "+51933685462",
+        address: {
+          "@type": "PostalAddress",
+          addressLocality: "Cusco",
+          addressRegion: "Cusco",
+          addressCountry: "PE"
+        },
+        priceRange: "S/ 10 - S/ 279"
+      },
+      {
+        "@type": "ItemList",
+        name: "Catálogo Oficial Audífonos KZ Hi-Fi VAYOTECH Cusco",
+        numberOfItems: catalog.products.length,
+        itemListElement: catalog.products.map((p, idx) => ({
+          "@type": "ListItem",
+          position: idx + 1,
+          item: {
+            "@type": "Product",
+            name: p.name,
+            description: p.description,
+            image: `${SITE_URL}${p.flyer}`,
+            brand: { "@type": "Brand", name: "KZ Acoustics" },
+            offers: {
+              "@type": "Offer",
+              priceCurrency: "PEN",
+              price: p.price.toFixed(2),
+              availability: p.stock > 0 ? "https://schema.org/InStock" : "https://schema.org/PreOrder",
+              url: `${SITE_URL}?modelo=${p.id}`
+            }
+          }
+        }))
+      }
+    ]
+  };
+
+  const block = `${startMark}\n  <script type="application/ld+json">\n${JSON.stringify(jsonLd, null, 2)}\n  </script>\n  ${endMark}`;
+  const updated = html.replace(new RegExp(`${startMark}[\\s\\S]*?${endMark}`), block);
+  fs.writeFileSync(INDEX_PATH, updated, "utf8");
+}
+
 function main() {
   const inventory = JSON.parse(fs.readFileSync(INVENTORY_PATH, "utf8"));
+  const dims = fs.existsSync(DIMS_PATH) ? JSON.parse(fs.readFileSync(DIMS_PATH, "utf8")) : {};
   let baseCatalog = null;
 
   if (fs.existsSync(MASTER_LOCAL_PATH)) {
     baseCatalog = JSON.parse(fs.readFileSync(MASTER_LOCAL_PATH, "utf8"));
-    console.log(`Loaded master source: ${MASTER_LOCAL_PATH}`);
   } else if (fs.existsSync(CATALOG_OUT_PATH)) {
     baseCatalog = JSON.parse(fs.readFileSync(CATALOG_OUT_PATH, "utf8"));
-    console.log(`Loaded existing standalone catalog: ${CATALOG_OUT_PATH}`);
   } else {
     throw new Error("Neither local master catalog_products.json nor data/catalog.json found.");
   }
@@ -87,6 +170,8 @@ function main() {
     const hasSec = fs.existsSync(path.join(REPO_ROOT, secRel));
     const storeCat = p.storeCategory || mapStoreCategory(p.category);
     const priceNum = Number(inv.price);
+    const dimPair = dims[`${p.id}.webp`] || [640, 640];
+    const connectorType = resolveConnectorType(p.id, storeCat);
 
     return {
       id: p.id,
@@ -104,17 +189,22 @@ function main() {
       stock: Number(inv.stock),
       isPreorder: Number(inv.stock) <= 0,
       availability: Number(inv.stock) > 0 ? "STOCK CUSCO · ENVÍOS PERÚ" : "BAJO PEDIDO · RESERVA",
+      connectorType,
+      supportsUsbcUpgrade: storeCat === "iem" && connectorType === "jack35",
       headline: p.headline || "",
       description: p.description || "",
       specs: p.specs || [],
       includes: p.includes || "",
       colors: p.colors || [],
-      accent: inv.accent || p.accent || p.accent_color || "#00D4FF",
+      accent: inv.accent || p.accent || p.accent_color || "#00E5FF",
       audioTags: inv.audioTags || p.audioTags || [],
       isNew2026: Boolean(inv.isNew2026 ?? p.isNew2026),
       cutout: `images/cutouts/${p.id}.webp`,
+      cutoutW: dimPair[0],
+      cutoutH: dimPair[1],
       secCutout: hasSec ? secRel : null,
-      flyer: `images/flyers/${p.id}.webp`
+      flyer: `images/flyers/${p.id}.webp`,
+      tiktokFlyer: `images/flyers_tiktok/${p.id}.webp`
     };
   });
 
@@ -140,9 +230,11 @@ function main() {
     `/* Auto-generated by scripts/sync-catalog.mjs */\nwindow.VAYOTECH_CATALOG = ${JSON.stringify(output)};\n`,
     "utf8"
   );
+  writeSeoFiles(mergedProducts, inventory.updatedAt);
+  updateIndexJsonLd(output);
 
   console.log(
-    `Synced ${output.meta.totalModels} products (${output.meta.inStockModels} in stock, ${output.meta.totalUnits} units total).`
+    `Synced ${output.meta.totalModels} products (${output.meta.inStockModels} in stock, ${output.meta.totalUnits} units total) + SEO files.`
   );
 }
 
