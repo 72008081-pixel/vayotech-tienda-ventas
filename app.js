@@ -2,30 +2,54 @@
 
 const WHATSAPP_MAIN = "51933685462";
 const DELIVERY_CUSCO_FEE = 3;
-
-const DEFAULT_REVIEWS = [
-  { author: "piero c.", city: "San Jerónimo, Cusco", text: "me llegaron los edx pro al toque, los probé en warzone y los pasos se escuchan clarito gracias bro" },
-  { author: "brayan m.", city: "Wanchaq, Cusco", text: "buenazo el castor con los switches para graves, pagué por plin y me lo entregaron en real plaza en media hora" },
-  { author: "andrea s.", city: "UNSAAC, Cusco", text: "los edx lite para mis clases y música una maravilla por el precio, súper cómodos" },
-  { author: "mateo r.", city: "Magisterio, Cusco", text: "el castor pro 2 suena brutal con el cable plateado, atención rápida de ulianov" }
-];
-
+const MAX_PREORDER_QTY = 5;
 const HERO_IDS = ["28_kz_castor_pro_2", "29_kz_axas", "10_kz_zsn_pro_2", "03_kz_edx_pro"];
 
 let CATALOG = null;
 let PRODUCTS = [];
 let cart = {};
-let activeTab = "all"; // "all" | "stock" | "preorder"
-let activeCategory = "all";
+let activeTab = "all";       // "all" | "stock" | "preorder"
+let activeCategory = "all";  // "all" | "iem" | "tws" | "cables" | "accesorios" | "new2026"
+let activeBudget = "all";    // "all" | "0-50" | "50-90" | "90-150" | "150+"
+let activeConn = "all";      // "all" | "jack35" | "usbc" | "bluetooth"
 let activeAudioTag = null;
-let globalVisualMode = "cutout"; // "cutout" | "flyer"
+let globalVisualMode = "cutout"; // "cutout" | "flyer" | "tiktok"
 let heroIndex = 0;
-let heroInterval = null;
+let heroTimer = null;
 let clientName = localStorage.getItem("vt_client_name") || "";
-let toastMuted = localStorage.getItem("vt_toast_muted") === "1";
 let compareIds = [];
 let chatHistory = [];
 let chatDebounceTimer = null;
+let lastFocusedEl = null;
+
+const $ = (sel) => document.querySelector(sel);
+const $$ = (sel) => Array.from(document.querySelectorAll(sel));
+const money = (n) => `S/ ${Number(n).toFixed(2)}`;
+
+function hexToRgb(hex) {
+  const h = (hex || "#00e5ff").replace("#", "");
+  const r = parseInt(h.slice(0, 2), 16) || 0;
+  const g = parseInt(h.slice(2, 4), 16) || 229;
+  const b = parseInt(h.slice(4, 6), 16) || 255;
+  return `${r}, ${g}, ${b}`;
+}
+
+function escapeHtml(str) {
+  return String(str || "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+function showToast(msg) {
+  const el = $("#actionToast");
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => el.classList.remove("show"), 2600);
+}
 
 function sendN8nEvent(payload) {
   const url = window.VAYOTECH_N8N_WEBHOOK;
@@ -40,75 +64,70 @@ function sendN8nEvent(payload) {
   } catch {}
 }
 
-const $ = (sel) => document.querySelector(sel);
-const $$ = (sel) => Array.from(document.querySelectorAll(sel));
-const money = (n) => `S/ ${Number(n).toFixed(2)}`;
-
-function hexToRgb(hex) {
-  const h = (hex || "#00d4ff").replace("#", "");
-  const r = parseInt(h.slice(0, 2), 16) || 0;
-  const g = parseInt(h.slice(2, 4), 16) || 212;
-  const b = parseInt(h.slice(4, 6), 16) || 255;
-  return `${r}, ${g}, ${b}`;
-}
-
-function escapeHtml(str) {
-  return String(str || "")
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
-}
-
-function showActionToast(msg) {
-  const el = $("#actionToast");
-  if (!el) return;
-  el.textContent = msg;
-  el.style.opacity = "1";
-  clearTimeout(showActionToast._t);
-  showActionToast._t = setTimeout(() => {
-    el.style.opacity = "0";
-  }, 2600);
-}
-
-function refreshIcons() {
-  if (window.lucide && typeof window.lucide.createIcons === "function") {
-    window.lucide.createIcons();
-  }
-}
-
 /* ===========================
-   CATALOG LOADING
+   CATALOG BOOT (ZERO DOUBLE FETCH)
    =========================== */
 async function loadCatalog() {
-  try {
-    const res = await fetch("data/catalog.json?v=2026", { cache: "no-store" });
-    if (res.ok) {
-      CATALOG = await res.json();
-    }
-  } catch (_) {
-    // Fallback to bundled window.VAYOTECH_CATALOG
-  }
-  if (!CATALOG && window.VAYOTECH_CATALOG) {
+  if (window.VAYOTECH_CATALOG && Array.isArray(window.VAYOTECH_CATALOG.products)) {
     CATALOG = window.VAYOTECH_CATALOG;
-  }
-  if (!CATALOG || !Array.isArray(CATALOG.products)) {
-    throw new Error("No se pudo cargar data/catalog.json");
+  } else {
+    const res = await fetch("data/catalog.json");
+    if (!res.ok) throw new Error("No se pudo cargar data/catalog.json");
+    CATALOG = await res.json();
   }
   PRODUCTS = CATALOG.products;
 }
 
 /* ===========================
-   CART PERSISTENCE & PROMO
+   OVERLAYS & FOCUS TRAP
+   =========================== */
+function getActiveOverlay() {
+  const cartDrawer = $("#cartDrawer");
+  if (cartDrawer?.classList.contains("is-open")) return cartDrawer;
+  return $(".overlay-backdrop.is-open");
+}
+
+function openOverlay(el, focusSelector = null) {
+  if (!el) return;
+  lastFocusedEl = document.activeElement;
+  if (el.id === "cartDrawer") {
+    $("#cartBackdrop")?.classList.add("is-open");
+    $("#cartBackdrop")?.setAttribute("aria-hidden", "false");
+  }
+  el.classList.add("is-open");
+  el.setAttribute("aria-hidden", "false");
+  document.body.classList.add("overlay-open");
+  const target = (focusSelector && el.querySelector(focusSelector)) || el.querySelector("button, input, select, a[href]");
+  if (target) setTimeout(() => target.focus(), 40);
+}
+
+function closeAllOverlays() {
+  $$(".overlay-backdrop.is-open").forEach((el) => {
+    el.classList.remove("is-open");
+    el.setAttribute("aria-hidden", "true");
+  });
+  const drawer = $("#cartDrawer");
+  if (drawer?.classList.contains("is-open")) {
+    drawer.classList.remove("is-open");
+    drawer.setAttribute("aria-hidden", "true");
+  }
+  document.body.classList.remove("overlay-open");
+  if (lastFocusedEl && typeof lastFocusedEl.focus === "function") {
+    lastFocusedEl.focus();
+  }
+}
+
+/* ===========================
+   CART & ATOMIC PACK LOGIC
    =========================== */
 function readCart() {
   try {
-    const raw = JSON.parse(localStorage.getItem("vt_cyber_cart_v1") || "{}");
+    const raw = JSON.parse(localStorage.getItem("vt_cyber_cart_v2") || "{}");
     const clean = {};
     for (const [id, qty] of Object.entries(raw)) {
       const p = PRODUCTS.find((x) => x.id === id);
       if (!p || !Number.isInteger(qty) || qty <= 0) continue;
-      clean[id] = p.stock > 0 ? Math.min(qty, p.stock) : qty;
+      clean[id] = p.stock > 0 ? Math.min(qty, p.stock) : Math.min(qty, MAX_PREORDER_QTY);
     }
     return clean;
   } catch {
@@ -117,7 +136,7 @@ function readCart() {
 }
 
 function saveCart() {
-  localStorage.setItem("vt_cyber_cart_v1", JSON.stringify(cart));
+  localStorage.setItem("vt_cyber_cart_v2", JSON.stringify(cart));
 }
 
 function hasAudioDeviceInCart() {
@@ -137,28 +156,60 @@ function getEffectiveUnitPrice(product) {
 
 function addToCart(id, qtyToAdd = 1) {
   const p = PRODUCTS.find((x) => x.id === id);
-  if (!p) return;
+  if (!p) return false;
   const current = cart[id] || 0;
-  if (p.stock > 0 && current + qtyToAdd > p.stock) {
-    cart[id] = p.stock;
-    showActionToast(`Stock máximo en Cusco (${p.stock} uds) alcanzado para ${p.name}`);
-  } else {
-    cart[id] = current + qtyToAdd;
-    showActionToast(`✓ ${p.name} agregado al carrito`);
+  const maxAllowed = p.stock > 0 ? p.stock : MAX_PREORDER_QTY;
+
+  if (current + qtyToAdd > maxAllowed) {
+    showToast(
+      p.stock > 0
+        ? `Stock máximo en Cusco (${p.stock} uds) alcanzado para ${p.name}`
+        : `Máximo ${MAX_PREORDER_QTY} unidades de reserva por pedido para ${p.name}`
+    );
+    return false;
+  }
+  cart[id] = current + qtyToAdd;
+  saveCart();
+  renderCart();
+  showToast(`✓ ${p.name} agregado al carrito`);
+  return true;
+}
+
+function addPackAtomic(ids) {
+  const countsNeeded = {};
+  for (const id of ids) countsNeeded[id] = (countsNeeded[id] || 0) + 1;
+
+  for (const [id, need] of Object.entries(countsNeeded)) {
+    const p = PRODUCTS.find((x) => x.id === id);
+    if (!p) return false;
+    const current = cart[id] || 0;
+    const maxAllowed = p.stock > 0 ? p.stock : MAX_PREORDER_QTY;
+    if (current + need > maxAllowed) {
+      showToast(`No se puede añadir el pack completo: ${p.name} tiene stock máximo ${maxAllowed} en Cusco.`);
+      return false;
+    }
+  }
+
+  for (const [id, need] of Object.entries(countsNeeded)) {
+    cart[id] = (cart[id] || 0) + need;
   }
   saveCart();
   renderCart();
+  showToast("✓ Pack completo agregado al carrito");
+  return true;
 }
 
 function changeCartQty(id, delta) {
   const p = PRODUCTS.find((x) => x.id === id);
   if (!p) return;
   const next = (cart[id] || 0) + delta;
+  const maxAllowed = p.stock > 0 ? p.stock : MAX_PREORDER_QTY;
+
   if (next <= 0) {
     delete cart[id];
-  } else if (p.stock > 0 && next > p.stock) {
-    cart[id] = p.stock;
-    showActionToast(`Máximo ${p.stock} unidades disponibles en Cusco.`);
+  } else if (next > maxAllowed) {
+    cart[id] = maxAllowed;
+    showToast(`Máximo ${maxAllowed} unidades disponibles para ${p.name}.`);
   } else {
     cart[id] = next;
   }
@@ -166,131 +217,122 @@ function changeCartQty(id, delta) {
   renderCart();
 }
 
-function openCart() {
-  $("#cartBackdrop")?.classList.remove("hidden");
-  $("#cartDrawer")?.classList.add("drawer-open");
-}
-
-function closeCart() {
-  $("#cartBackdrop")?.classList.add("hidden");
-  $("#cartDrawer")?.classList.remove("drawer-open");
+function renderCartRow(p, qty) {
+  const unitPrice = getEffectiveUnitPrice(p);
+  const lineTotal = unitPrice * qty;
+  return `
+    <div style="background:rgba(11,19,43,0.9); border:1px solid rgba(255,255,255,0.1); border-radius:12px; padding:10px; display:flex; align-items:center; gap:10px;">
+      <img src="${p.cutout}" width="${p.cutoutW}" height="${p.cutoutH}" alt="${escapeHtml(p.name)}" style="width:46px; height:46px; object-fit:contain; background:#060817; border-radius:8px; padding:4px; flex-shrink:0;" />
+      <div style="flex:1; min-width:0;">
+        <div style="font-size:12px; font-weight:700; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(p.name)}</div>
+        <div style="font-size:11px; color:var(--cyan); font-weight:700;">
+          ${money(unitPrice)} c/u
+          ${unitPrice < p.price ? `<span style="text-decoration:line-through; color:var(--text-muted); margin-left:4px;">${money(p.price)}</span>` : ""}
+        </div>
+        <div style="display:flex; align-items:center; gap:8px; margin-top:6px;">
+          <button type="button" data-cqty="${p.id}" data-delta="-1" aria-label="Restar unidad de ${escapeHtml(p.name)}" style="width:24px; height:24px; border-radius:6px; background:rgba(255,255,255,0.1); font-weight:700;">-</button>
+          <span style="font-size:12px; font-weight:700;">${qty}</span>
+          <button type="button" data-cqty="${p.id}" data-delta="1" aria-label="Sumar unidad de ${escapeHtml(p.name)}" style="width:24px; height:24px; border-radius:6px; background:rgba(255,255,255,0.1); font-weight:700;">+</button>
+          <button type="button" data-crem="${p.id}" style="font-size:10px; color:#fb7185; margin-left:4px;">Quitar</button>
+        </div>
+      </div>
+      <strong style="font-size:13px; color:#fff;">${money(lineTotal)}</strong>
+    </div>
+  `;
 }
 
 function renderCart() {
   const entries = Object.entries(cart).filter(([, q]) => q > 0);
   const totalCount = entries.reduce((sum, [, q]) => sum + q, 0);
-  const badge = $("#cartCountBadge");
-  const drawerCount = $("#drawerCount");
-  if (badge) badge.textContent = totalCount;
-  if (drawerCount) drawerCount.textContent = totalCount;
+  if ($("#cartCountBadge")) $("#cartCountBadge").textContent = totalCount;
+  if ($("#drawerCount")) $("#drawerCount").textContent = totalCount;
+  if ($("#mobileCartLabel")) $("#mobileCartLabel").textContent = `Carrito (${totalCount})`;
 
   const container = $("#cartItemsContainer");
   if (!container) return;
 
   if (entries.length === 0) {
-    container.innerHTML = `
-      <div class="text-center py-12 text-slate-400">
-        <div class="text-4xl mb-2">🎧</div>
-        <p class="text-sm font-semibold text-white">Tu carrito está vacío</p>
-        <p class="text-xs text-slate-500 mt-1">Agrega tus audífonos KZ o arma un pack para coordinar por WhatsApp.</p>
-      </div>
-    `;
-    $("#cartPromoAlert")?.classList.add("hidden");
+    container.innerHTML = `<div style="text-align:center; padding:42px 12px; color:var(--text-muted);"><div style="font-size:34px;">🎧</div><strong style="display:block; color:#fff; margin-top:6px;">Tu carrito está vacío</strong><span style="font-size:12px;">Agrega audífonos o arma un pack para coordinar por WhatsApp.</span></div>`;
+    if ($("#cartPromoAlert")) $("#cartPromoAlert").style.display = "none";
     $("#cartSubtotalText").textContent = money(0);
     $("#cartDeliveryText").textContent = money(0);
     $("#cartTotalText").textContent = money(0);
     return;
   }
 
+  const stockItems = [];
+  const preorderItems = [];
   let subtotal = 0;
   let estuchePromoApplied = false;
 
-  container.innerHTML = entries
-    .map(([id, qty]) => {
-      const p = PRODUCTS.find((x) => x.id === id);
-      if (!p) return "";
-      const unitPrice = getEffectiveUnitPrice(p);
-      if (p.id === "27_estuche_kz" && unitPrice < p.price) {
-        estuchePromoApplied = true;
-      }
-      const lineTotal = unitPrice * qty;
-      subtotal += lineTotal;
-      const isPreorder = p.stock <= 0;
+  for (const [id, qty] of entries) {
+    const p = PRODUCTS.find((x) => x.id === id);
+    if (!p) continue;
+    const unit = getEffectiveUnitPrice(p);
+    if (p.id === "27_estuche_kz" && unit < p.price) estuchePromoApplied = true;
+    subtotal += unit * qty;
+    if (p.stock > 0) stockItems.push([p, qty]);
+    else preorderItems.push([p, qty]);
+  }
 
-      return `
-        <div class="bg-slate-900/90 border border-white/10 rounded-xl p-3 flex items-center gap-3">
-          <img src="${p.cutout}" alt="${escapeHtml(p.name)}" class="w-12 h-12 object-contain bg-slate-950 rounded-lg p-1 flex-shrink-0" />
-          <div class="flex-1 min-w-0">
-            <div class="flex items-center gap-1.5">
-              <h4 class="text-xs font-bold text-white truncate">${escapeHtml(p.name)}</h4>
-              ${isPreorder ? `<span class="text-[9px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold">Pedido</span>` : ""}
-            </div>
-            <div class="text-[11px] text-cyan-300 font-semibold">
-              ${money(unitPrice)} c/u
-              ${unitPrice < p.price ? `<span class="line-through text-slate-500 ml-1">${money(p.price)}</span>` : ""}
-            </div>
-            <div class="flex items-center gap-2 mt-1.5">
-              <button type="button" data-cqty="${id}" data-delta="-1" class="w-6 h-6 rounded bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold">-</button>
-              <span class="text-xs font-bold text-white w-4 text-center">${qty}</span>
-              <button type="button" data-cqty="${id}" data-delta="1" class="w-6 h-6 rounded bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold">+</button>
-              <button type="button" data-crem="${id}" class="text-[10px] text-rose-400 hover:text-rose-300 ml-2">Quitar</button>
-            </div>
-          </div>
-          <div class="text-right font-cyber font-bold text-xs text-white">${money(lineTotal)}</div>
-        </div>
-      `;
-    })
-    .join("");
+  let html = "";
+  if (stockItems.length > 0) {
+    html += `<div style="font-size:10px; font-weight:700; text-transform:uppercase; color:var(--emerald); letter-spacing:0.1em;">⚡ Entrega Inmediata en Cusco</div>`;
+    html += stockItems.map(([p, q]) => renderCartRow(p, q)).join("");
+  }
+  if (preorderItems.length > 0) {
+    html += `<div style="font-size:10px; font-weight:700; text-transform:uppercase; color:var(--yellow); letter-spacing:0.1em; margin-top:8px;">📦 Reserva Bajo Pedido (Coordinar llegada)</div>`;
+    html += preorderItems.map(([p, q]) => renderCartRow(p, q)).join("");
+  }
+  container.innerHTML = html;
 
-  const promoEl = $("#cartPromoAlert");
-  if (promoEl) promoEl.classList.toggle("hidden", !estuchePromoApplied);
+  if ($("#cartPromoAlert")) {
+    $("#cartPromoAlert").style.display = estuchePromoApplied ? "block" : "none";
+  }
 
   const deliveryVal = $("#checkoutDeliverySelect")?.value || "cusco:Real Plaza Cusco";
-  const isCusco = deliveryVal.startsWith("cusco:");
+  const isCusco = deliveryVal.startsWith("cusco:") && stockItems.length > 0;
   const deliveryFee = isCusco ? DELIVERY_CUSCO_FEE : 0;
   const total = subtotal + deliveryFee;
 
   $("#cartSubtotalText").textContent = money(subtotal);
-  $("#cartDeliveryText").textContent = isCusco ? money(deliveryFee) : "Por coordinar";
+  $("#cartDeliveryText").textContent =
+    stockItems.length === 0 ? "Sin envío hoy (Reserva)" : isCusco ? money(deliveryFee) : "Por coordinar";
   $("#cartTotalText").textContent = money(total);
 }
 
 function submitCartWhatsApp() {
   const entries = Object.entries(cart).filter(([, q]) => q > 0);
   if (entries.length === 0) {
-    showActionToast("Agrega al menos un producto al carrito primero.");
+    showToast("Agrega al menos un producto al carrito primero.");
     return;
   }
 
   let subtotal = 0;
+  let hasStock = false;
+  const orderItems = [];
   const lines = entries.map(([id, qty]) => {
     const p = PRODUCTS.find((x) => x.id === id);
     const unit = getEffectiveUnitPrice(p);
     const line = unit * qty;
     subtotal += line;
-    const tag = p.stock <= 0 ? " [Bajo Pedido]" : "";
-    return `• ${qty}x ${p.name}${tag} (${money(unit)} c/u) = ${money(line)}`;
+    if (p.stock > 0) hasStock = true;
+    orderItems.push({ name: p.name, price: unit, qty });
+    return `• ${qty}x ${p.name}${p.stock <= 0 ? " [Bajo Pedido]" : ""} (${money(unit)} c/u) = ${money(line)}`;
   });
 
   const deliveryRaw = $("#checkoutDeliverySelect")?.value || "cusco:Real Plaza Cusco";
-  const isCusco = deliveryRaw.startsWith("cusco:");
+  const isCusco = deliveryRaw.startsWith("cusco:") && hasStock;
   const deliveryLabel = deliveryRaw.split(":")[1] || deliveryRaw;
   const deliveryFee = isCusco ? DELIVERY_CUSCO_FEE : 0;
   const total = subtotal + deliveryFee;
   const payment = $("#checkoutPaymentSelect")?.value || "Yape (933 685 462)";
-  const name = ($("#checkoutNameInput")?.value || clientName || "").trim() || "Cliente Web";
-  const telefono = ($("#checkoutPhoneInput")?.value || "").trim() || "No indicado";
-  const idEvento = `PED-${Date.now()}`;
-
-  const orderItems = entries.map(([id, qty]) => {
-    const p = PRODUCTS.find((x) => x.id === id);
-    const unit = getEffectiveUnitPrice(p);
-    return { name: p.name, price: unit, qty };
-  });
+  const name = ($("#checkoutNameInput")?.value || clientName || "").trim().slice(0, 60) || "Cliente Web";
+  const telefono = ($("#checkoutPhoneInput")?.value || "").trim().slice(0, 20) || "No indicado";
 
   sendN8nEvent({
     tipo: "nuevo_pedido",
-    idEvento,
+    idEvento: `PED-${Date.now()}`,
     cliente: name,
     telefono,
     items: orderItems,
@@ -303,44 +345,43 @@ function submitCartWhatsApp() {
   });
 
   const msg = [
-    `🎧 *¡HOLA ULIANOV! QUIERO CONFIRMAR MI PEDIDO VAYOTECH CUSCO:*`,
-    ``,
-    `*PRODUCTOS:*`,
+    "🎧 *¡HOLA ULIANOV! QUIERO CONFIRMAR MI PEDIDO VAYOTECH CUSCO:*",
+    "",
+    "*PRODUCTOS:*",
     ...lines,
-    ``,
+    "",
     `📦 *Subtotal:* ${money(subtotal)}`,
-    isCusco ? `🛵 *Delivery Cusco:* ${money(deliveryFee)}` : `🚚 *Envío Nacional:* Por coordinar (Shalom/Olva)`,
+    isCusco ? `🛵 *Delivery Cusco:* ${money(deliveryFee)}` : "🚚 *Envío / Entrega:* Por coordinar",
     `💰 *TOTAL ESTIMADO:* ${money(total)}`,
-    ``,
+    "",
     `👤 *Cliente:* ${name}`,
     `📍 *Entrega:* ${deliveryLabel}`,
     `💳 *Pago:* ${payment}`,
-    ``,
-    `¿Me confirmas disponibilidad para coordinar la entrega? ¡Gracias!`
+    "",
+    "¿Me confirmas disponibilidad para coordinar la entrega? ¡Gracias!"
   ].join("\n");
 
   window.open(`https://wa.me/${WHATSAPP_MAIN}?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
 }
 
 /* ===========================
-   HERO SHOWCASE & COUNTDOWN
+   HERO SHOWCASE & CANVAS
    =========================== */
 function updateHeroStage(idx) {
   const heroList = HERO_IDS.map((id) => PRODUCTS.find((p) => p.id === id)).filter(Boolean);
-  if (heroList.length === 0) return;
+  if (!heroList.length) return;
   heroIndex = ((idx % heroList.length) + heroList.length) % heroList.length;
   const p = heroList[heroIndex];
 
-  const shell = $("#heroStageCard");
-  if (shell) shell.style.setProperty("--hero-accent-rgb", hexToRgb(p.accent));
-
+  $("#heroStageCard")?.style.setProperty("--hero-accent-rgb", hexToRgb(p.accent));
   const img = $("#heroCutoutImg");
   if (img) {
     img.src = p.cutout;
+    img.width = p.cutoutW;
+    img.height = p.cutoutH;
     img.alt = p.name;
     img.dataset.pid = p.id;
   }
-
   $("#heroBadge").textContent = p.editionTag;
   $("#heroStockPill").textContent = p.stock > 0 ? `● ${p.stock} en stock Cusco` : "● Bajo Pedido";
   $("#heroCategoryText").textContent = p.categoryLabel;
@@ -354,9 +395,7 @@ function updateHeroStage(idx) {
     dotsWrap.innerHTML = heroList
       .map(
         (item, i) =>
-          `<button type="button" data-hdot="${i}" aria-label="${escapeHtml(item.name)}" class="h-2 rounded-full transition-all ${
-            i === heroIndex ? "w-6 bg-cyan-400" : "w-2 bg-white/25 hover:bg-white/50"
-          }"></button>`
+          `<button type="button" data-hdot="${i}" aria-label="Ver ${escapeHtml(item.name)}" class="hero-dot ${i === heroIndex ? "active" : ""}"></button>`
       )
       .join("");
   }
@@ -372,16 +411,91 @@ function startDispatchCountdown() {
     const h = String(Math.floor(diff / 3600)).padStart(2, "0");
     const m = String(Math.floor((diff % 3600) / 60)).padStart(2, "0");
     const s = String(diff % 60).padStart(2, "0");
-    const el = $("#dispatchCountdown");
-    if (el) el.textContent = `${h}:${m}:${s}`;
+    if ($("#dispatchCountdown")) $("#dispatchCountdown").textContent = `${h}:${m}:${s}`;
   };
   tick();
   setInterval(tick, 1000);
 }
 
+function initCyberCanvas() {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const canvas = $("#heroCanvas");
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+
+  const isMobile = window.innerWidth < 768;
+  const count = isMobile ? 22 : 44;
+  const particles = Array.from({ length: count }, (_, i) => ({
+    x: Math.random(),
+    y: Math.random(),
+    r: 1.2 + Math.random() * 2.2,
+    vy: 0.0004 + Math.random() * 0.0008,
+    color: i % 3 === 0 ? "rgba(255, 0, 153, 0.55)" : "rgba(0, 229, 255, 0.55)"
+  }));
+
+  const resize = () => {
+    canvas.width = canvas.parentElement?.clientWidth || window.innerWidth;
+    canvas.height = canvas.parentElement?.clientHeight || 520;
+  };
+  resize();
+  window.addEventListener("resize", resize);
+
+  let running = true;
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver((entries) => {
+      running = entries[0]?.isIntersecting ?? true;
+    }).observe(canvas);
+  }
+
+  const loop = () => {
+    requestAnimationFrame(loop);
+    if (!running) return;
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    // Subtle Neo-Tokyo horizon perspective lines
+    ctx.strokeStyle = "rgba(0, 229, 255, 0.07)";
+    ctx.lineWidth = 1;
+    const cx = w * 0.5;
+    const hy = h * 0.65;
+    for (let i = -5; i <= 5; i++) {
+      ctx.beginPath();
+      ctx.moveTo(cx + i * 40, hy);
+      ctx.lineTo(cx + i * 240, h);
+      ctx.stroke();
+    }
+
+    for (const pt of particles) {
+      pt.y -= pt.vy;
+      if (pt.y < 0) pt.y = 1;
+      ctx.fillStyle = pt.color;
+      ctx.beginPath();
+      ctx.arc(pt.x * w, pt.y * h, pt.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  };
+  loop();
+}
+
 /* ===========================
-   CATALOG RENDERING & 3D TILT
+   CATALOG FILTERING & RENDER
    =========================== */
+function matchBudget(price) {
+  if (activeBudget === "0-50") return price <= 50;
+  if (activeBudget === "50-90") return price > 50 && price <= 90;
+  if (activeBudget === "90-150") return price > 90 && price <= 150;
+  if (activeBudget === "150+") return price > 150;
+  return true;
+}
+
+function matchConnector(p) {
+  if (activeConn === "all") return true;
+  if (activeConn === "usbc") return p.connectorType === "usbc" || p.supportsUsbcUpgrade;
+  return p.connectorType === activeConn;
+}
+
 function getFilteredProducts() {
   const query = ($("#searchInput")?.value || "").trim().toLowerCase();
   const sortVal = $("#sortSelect")?.value || "featured";
@@ -389,16 +503,11 @@ function getFilteredProducts() {
   const list = PRODUCTS.filter((p) => {
     if (activeTab === "stock" && p.stock <= 0) return false;
     if (activeTab === "preorder" && p.stock > 0) return false;
-
     if (activeCategory === "new2026" && !p.isNew2026) return false;
-    if (activeCategory !== "all" && activeCategory !== "new2026" && p.storeCategory !== activeCategory) {
-      return false;
-    }
-
-    if (activeAudioTag && !(p.audioTags || []).includes(activeAudioTag)) {
-      return false;
-    }
-
+    if (activeCategory !== "all" && activeCategory !== "new2026" && p.storeCategory !== activeCategory) return false;
+    if (!matchBudget(p.price)) return false;
+    if (!matchConnector(p)) return false;
+    if (activeAudioTag && !(p.audioTags || []).includes(activeAudioTag)) return false;
     if (query) {
       const hay = `${p.name} ${p.editionTag} ${p.categoryLabel} ${p.description} ${(p.specs || []).join(" ")}`.toLowerCase();
       if (!hay.includes(query)) return false;
@@ -406,23 +515,18 @@ function getFilteredProducts() {
     return true;
   });
 
-  if (sortVal === "low") {
-    list.sort((a, b) => a.price - b.price);
-  } else if (sortVal === "high") {
-    list.sort((a, b) => b.price - a.price);
-  } else if (sortVal === "stock") {
-    list.sort((a, b) => b.stock - a.stock || a.index - b.index);
-  } else {
-    // Featured: stock > 0 first, New 2026 boosted, then index
+  if (sortVal === "low") list.sort((a, b) => a.price - b.price);
+  else if (sortVal === "high") list.sort((a, b) => b.price - a.price);
+  else if (sortVal === "stock") list.sort((a, b) => b.stock - a.stock || a.index - b.index);
+  else {
     list.sort((a, b) => {
-      const aStock = a.stock > 0 ? 1 : 0;
-      const bStock = b.stock > 0 ? 1 : 0;
-      if (aStock !== bStock) return bStock - aStock;
+      const aS = a.stock > 0 ? 1 : 0;
+      const bS = b.stock > 0 ? 1 : 0;
+      if (aS !== bS) return bS - aS;
       if (a.isNew2026 !== b.isNew2026) return b.isNew2026 ? 1 : -1;
       return a.index - b.index;
     });
   }
-
   return list;
 }
 
@@ -430,25 +534,23 @@ function renderCatalog() {
   const grid = $("#productGrid");
   if (!grid) return;
   const items = getFilteredProducts();
-
-  const counter = $("#resultsCounter");
-  if (counter) {
-    counter.textContent = `Mostrando ${items.length} de ${PRODUCTS.length} modelos KZ`;
-  }
+  if ($("#resultsCounter")) $("#resultsCounter").textContent = `Mostrando ${items.length} de ${PRODUCTS.length} modelos KZ`;
 
   if (items.length === 0) {
     grid.innerHTML = `
-      <div class="col-span-full text-center py-14 bg-slate-900/60 border border-white/10 rounded-3xl">
-        <div class="text-4xl mb-2">🔍</div>
-        <h3 class="font-cyber font-bold text-xl text-white">No encontramos modelos con ese filtro</h3>
-        <p class="text-xs text-slate-400 mt-1 mb-4">Prueba limpiando tu búsqueda o seleccionando "Todos".</p>
-        <button id="resetCatalogFiltersBtn" type="button" class="px-5 py-2.5 rounded-xl bg-cyan-400 text-slate-950 font-hud font-bold text-xs uppercase tracking-wider">Restablecer Filtros</button>
+      <div class="hud-panel" style="grid-column:1 / -1; text-align:center; padding:36px 16px;">
+        <div style="font-size:34px;">🔍</div>
+        <h3 class="sec-title" style="font-size:22px;">No encontramos modelos con esos filtros</h3>
+        <p class="sec-sub" style="margin-bottom:14px;">Prueba restableciendo los filtros de presupuesto, conexión o búsqueda.</p>
+        <button id="resetAllBtn" type="button" class="btn-cyber-primary">Restablecer Filtros</button>
       </div>
     `;
-    $("#resetCatalogFiltersBtn")?.addEventListener("click", () => {
+    $("#resetAllBtn")?.addEventListener("click", () => {
       $("#searchInput").value = "";
       activeTab = "all";
       activeCategory = "all";
+      activeBudget = "all";
+      activeConn = "all";
       activeAudioTag = null;
       syncFilterUI();
       renderCatalog();
@@ -460,127 +562,91 @@ function renderCatalog() {
     .map((p) => {
       const accentRgb = hexToRgb(p.accent);
       const inStock = p.stock > 0;
-      const isFlyer = globalVisualMode === "flyer";
-      const mainImg = isFlyer ? p.flyer : p.cutout;
+      const mode = globalVisualMode;
+      const stageCls = mode === "flyer" ? "is-flyer" : mode === "tiktok" ? "is-tiktok" : "";
+      const imgSrc = mode === "flyer" ? p.flyer : mode === "tiktok" ? p.tiktokFlyer : p.cutout;
+      const imgW = mode === "flyer" ? 900 : mode === "tiktok" ? 540 : p.cutoutW;
+      const imgH = mode === "flyer" ? 900 : mode === "tiktok" ? 960 : p.cutoutH;
+      const imgCls = mode === "cutout" ? "card-cutout-img" : "card-full-img";
 
-      let stockBadgeHtml = "";
-      if (p.stock === 1) {
-        stockBadgeHtml = `<span class="px-2.5 py-1 rounded-md bg-rose-600/90 text-white text-[10px] font-hud font-bold uppercase tracking-wider shadow">⚡ ¡Última ud!</span>`;
-      } else if (p.stock > 1) {
-        stockBadgeHtml = `<span class="px-2.5 py-1 rounded-md bg-emerald-500/20 border border-emerald-400/45 text-emerald-300 text-[10px] font-hud font-bold uppercase tracking-wider">● ${p.stock} en Cusco</span>`;
-      } else {
-        stockBadgeHtml = `<span class="px-2.5 py-1 rounded-md bg-amber-500/15 border border-amber-400/40 text-amber-300 text-[10px] font-hud font-bold uppercase tracking-wider">📦 Bajo Pedido</span>`;
-      }
+      const stockBadge =
+        p.stock === 1
+          ? `<span class="badge-last">⚡ ¡Última ud!</span>`
+          : p.stock > 1
+          ? `<span class="badge-stock">● ${p.stock} en Cusco</span>`
+          : `<span class="badge-order">📦 Bajo Pedido</span>`;
 
       const swatches = (p.colors || [])
         .slice(0, 3)
         .map(
           (c) =>
-            `<span class="inline-flex items-center gap-1 text-[10px] text-slate-300 bg-slate-950/80 border border-white/10 px-2 py-0.5 rounded-full">
-              <span class="w-2 h-2 rounded-full" style="background:${escapeHtml(c.hex)}"></span>
-              ${escapeHtml(c.name)}
-            </span>`
+            `<span class="swatch-chip"><span class="swatch-dot" style="background:${escapeHtml(c.hex)}"></span>${escapeHtml(c.name)}</span>`
         )
         .join("");
 
       return `
-        <article class="cyber-card flex flex-col justify-between" data-card-id="${p.id}" style="--card-accent-rgb:${accentRgb}">
+        <article class="cyber-card" style="--card-accent-rgb:${accentRgb}">
           <div>
-            <div class="card-visual-stage ${isFlyer ? "is-flyer-mode" : ""} flex items-center justify-center p-4 cursor-pointer" data-detail="${p.id}">
-              <img src="${mainImg}" alt="${escapeHtml(p.name)}" loading="lazy" class="${isFlyer ? "flyer-img w-full h-full object-cover" : "cutout-img max-h-[84%] max-w-[86%] object-contain"}" />
-
-              <div class="absolute top-3 left-3 z-10 flex flex-col gap-1">
-                ${p.isNew2026 && !isFlyer ? `<span class="px-2 py-0.5 rounded bg-amber-400 text-slate-950 text-[10px] font-hud font-bold uppercase tracking-wider w-fit">✨ NUEVO 2026</span>` : ""}
-                ${!isFlyer ? stockBadgeHtml : ""}
-              </div>
-
-              <button type="button" data-card-toggle="${p.id}" title="Cambiar entre Vista 3D y Flyer" class="absolute top-3 right-3 z-10 px-2 py-1 rounded-lg bg-slate-950/85 hover:bg-slate-800 border border-white/15 text-[10px] font-hud font-bold text-slate-200 transition">
-                ${isFlyer ? "🎧 3D" : "🖼️ Flyer"}
+            <div class="card-stage ${stageCls}" data-detail="${p.id}">
+              ${mode === "cutout" ? '<div class="card-floor-shadow" aria-hidden="true"></div>' : ""}
+              <img src="${imgSrc}" width="${imgW}" height="${imgH}" alt="${escapeHtml(p.name)}" loading="lazy" class="${imgCls}" />
+              ${
+                mode === "cutout"
+                  ? `<div class="card-badges-tl">
+                      ${p.isNew2026 ? `<span class="badge-new">✨ NUEVO 2026</span>` : ""}
+                      ${stockBadge}
+                    </div>`
+                  : ""
+              }
+              <button type="button" data-card-mode="${p.id}" class="card-mode-btn" aria-label="Cambiar vista de imagen de ${escapeHtml(p.name)}">
+                ${mode === "cutout" ? "🖼️ Flyer" : mode === "flyer" ? "📱 9:16" : "🎧 3D"}
               </button>
-
-              ${p.secCutout && !isFlyer ? `
-                <button type="button" data-sec-swap="${p.id}" title="Ver otra variante" class="absolute bottom-3 right-3 z-10 px-2 py-1 rounded-lg bg-slate-950/85 hover:bg-cyan-500/20 border border-cyan-400/35 text-[10px] font-hud font-bold text-cyan-300 transition">
-                  ⇄ Variante
-                </button>
-              ` : ""}
+              ${
+                p.secCutout && mode === "cutout"
+                  ? `<button type="button" data-sec-swap="${p.id}" class="card-swap-btn" aria-label="Cambiar variante de ${escapeHtml(p.name)}">⇄ Variante</button>`
+                  : ""
+              }
             </div>
-
-            <div class="p-4 space-y-2.5 relative z-10">
-              <div class="text-[10px] font-hud font-bold uppercase tracking-widest" style="color:${escapeHtml(p.accent)}">${escapeHtml(p.categoryLabel)}</div>
-              <h3 class="font-cyber font-bold text-lg text-white leading-tight cursor-pointer hover:text-cyan-300 transition" data-detail="${p.id}">${escapeHtml(p.name)}</h3>
-              <p class="text-xs text-slate-400 line-clamp-2 leading-relaxed">${escapeHtml(p.description)}</p>
-              ${swatches ? `<div class="flex flex-wrap gap-1.5 pt-0.5">${swatches}</div>` : ""}
-              ${p.promoNote ? `<div class="text-[10px] font-semibold text-amber-300">🎁 ${escapeHtml(p.promoNote)}</div>` : ""}
+            <div class="card-body">
+              <div class="card-cat" style="color:${escapeHtml(p.accent)}">${escapeHtml(p.categoryLabel)}</div>
+              <h3 class="card-title" data-detail="${p.id}">${escapeHtml(p.name)}</h3>
+              <p class="card-desc">${escapeHtml(p.description)}</p>
+              ${swatches ? `<div class="swatch-row">${swatches}</div>` : ""}
+              ${p.promoNote ? `<div class="card-promo">🎁 ${escapeHtml(p.promoNote)}</div>` : ""}
             </div>
           </div>
-
-          <div class="px-4 pb-4 pt-3 border-t border-white/10 relative z-10 flex items-center justify-between gap-2">
+          <div class="card-foot">
             <div>
-              <span class="text-[10px] font-hud uppercase tracking-wider text-slate-500 block">Precio</span>
-              <span class="font-cyber font-extrabold text-xl text-white">${p.priceDisplay}</span>
+              <span class="card-price-lbl">Precio</span>
+              <span class="card-price">${p.priceDisplay}</span>
             </div>
-
-            <div class="flex items-center gap-1.5">
-              <button type="button" data-compare="${p.id}" title="Comparar hasta 3 modelos" class="h-9 px-2.5 rounded-xl border text-xs font-hud font-bold transition ${compareIds.includes(p.id) ? "bg-amber-400 text-slate-950 border-transparent" : "bg-slate-900 hover:bg-slate-800 border-white/15 text-slate-300"}">
-                ⚖️
-              </button>
-              <button type="button" data-detail="${p.id}" class="h-9 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-white/15 text-xs font-hud font-bold text-slate-200 transition">
-                Ficha
-              </button>
-              ${inStock
-                ? `<button type="button" data-add="${p.id}" class="h-9 px-3.5 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 text-xs font-hud font-bold transition">+ Carrito</button>`
-                : `<button type="button" data-add="${p.id}" class="h-9 px-3 rounded-xl bg-amber-400/20 hover:bg-amber-400/30 border border-amber-400/50 text-amber-200 text-xs font-hud font-bold transition">Reservar</button>`
-              }
+            <div class="card-actions">
+              <button type="button" data-compare="${p.id}" class="btn-mini ${compareIds.includes(p.id) ? "active" : ""}" aria-label="Comparar ${escapeHtml(p.name)}">⚖️</button>
+              <button type="button" data-detail="${p.id}" class="btn-mini">Ficha</button>
+              <button type="button" data-add="${p.id}" class="${inStock ? "btn-add-stock" : "btn-add-order"}">${inStock ? "+ Carrito" : "Reservar"}</button>
             </div>
           </div>
         </article>
       `;
     })
     .join("");
-
-  attachCardTilt();
-}
-
-function attachCardTilt() {
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  $$(".cyber-card").forEach((card) => {
-    card.addEventListener("mousemove", (e) => {
-      const rect = card.getBoundingClientRect();
-      const x = e.clientX - rect.left;
-      const y = e.clientY - rect.top;
-      card.style.setProperty("--mx", `${x}px`);
-      card.style.setProperty("--my", `${y}px`);
-      const rx = ((y / rect.height) - 0.5) * -5;
-      const ry = ((x / rect.width) - 0.5) * 5;
-      card.style.transform = `perspective(900px) rotateX(${rx}deg) rotateY(${ry}deg) translateY(-3px)`;
-    });
-    card.addEventListener("mouseleave", () => {
-      card.style.transform = "";
-    });
-  });
 }
 
 function syncFilterUI() {
   $$(".tab-pill").forEach((b) => b.classList.toggle("active", b.dataset.tab === activeTab));
   $$("#categoryChips .chip-btn").forEach((b) => b.classList.toggle("active", b.dataset.cat === activeCategory));
-  $$("#advisorGrid .advisor-pill").forEach((b) => b.classList.toggle("active", b.dataset.audio === activeAudioTag));
-  $("#clearAudioFilterBtn")?.classList.toggle("hidden", !activeAudioTag);
+  $$("#budgetChips .chip-btn").forEach((b) => b.classList.toggle("active", b.dataset.budget === activeBudget));
+  $$("#connectorChips .chip-btn").forEach((b) => b.classList.toggle("active", b.dataset.conn === activeConn));
+  $$("#advisorGrid .advisor-btn").forEach((b) => b.classList.toggle("active", b.dataset.audio === activeAudioTag));
+  if ($("#clearAudioFilterBtn")) $("#clearAudioFilterBtn").style.display = activeAudioTag ? "inline-block" : "none";
 
-  const cutBtn = $("#modeCutoutBtn");
-  const flyBtn = $("#modeFlyerBtn");
-  if (cutBtn && flyBtn) {
-    if (globalVisualMode === "cutout") {
-      cutBtn.className = "px-3.5 py-2 rounded-lg text-xs font-hud font-bold uppercase tracking-wider bg-cyan-400 text-slate-950 transition";
-      flyBtn.className = "px-3.5 py-2 rounded-lg text-xs font-hud font-bold uppercase tracking-wider text-slate-300 hover:text-white transition";
-    } else {
-      flyBtn.className = "px-3.5 py-2 rounded-lg text-xs font-hud font-bold uppercase tracking-wider bg-cyan-400 text-slate-950 transition";
-      cutBtn.className = "px-3.5 py-2 rounded-lg text-xs font-hud font-bold uppercase tracking-wider text-slate-300 hover:text-white transition";
-    }
-  }
+  $("#modeCutoutBtn")?.classList.toggle("active", globalVisualMode === "cutout");
+  $("#modeFlyerBtn")?.classList.toggle("active", globalVisualMode === "flyer");
+  $("#modeTiktokBtn")?.classList.toggle("active", globalVisualMode === "tiktok");
 }
 
 /* ===========================
-   DETAIL & FLYER LIGHTBOX MODAL
+   DETAIL MODAL & DEEP LINKING
    =========================== */
 function openDetailModal(id) {
   const p = PRODUCTS.find((x) => x.id === id);
@@ -588,65 +654,56 @@ function openDetailModal(id) {
   const body = $("#detailModalBody");
   if (!body) return;
 
-  const thumbs = [
-    { label: "🎧 Vista 3D", src: p.cutout, isFlyer: false },
-    ...(p.secCutout ? [{ label: "⇄ Variante 2", src: p.secCutout, isFlyer: false }] : []),
-    { label: "🖼️ Flyer Cyberpunk", src: p.flyer, isFlyer: true }
+  const views = [
+    { label: "🎧 Vista 3D", src: p.cutout, w: p.cutoutW, h: p.cutoutH },
+    ...(p.secCutout ? [{ label: "⇄ Variante 2", src: p.secCutout, w: p.cutoutW, h: p.cutoutH }] : []),
+    { label: "🖼️ Flyer 1:1", src: p.flyer, w: 900, h: 900 },
+    { label: "📱 TikTok 9:16", src: p.tiktokFlyer, w: 540, h: 960 }
   ];
 
   body.innerHTML = `
-    <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
-      <div class="md:col-span-6 space-y-3">
-        <div class="aspect-square rounded-2xl bg-slate-900 border border-white/10 flex items-center justify-center overflow-hidden p-4" style="background: radial-gradient(circle at 50% 50%, rgba(${hexToRgb(p.accent)}, 0.2), #05070b 75%)">
-          <img id="modalMainImg" src="${p.cutout}" alt="${escapeHtml(p.name)}" class="max-h-full max-w-full object-contain" />
+    <div class="two-col" style="align-items:center;">
+      <div>
+        <div style="aspect-ratio:1/1; border-radius:16px; background:radial-gradient(circle, rgba(${hexToRgb(p.accent)},0.22), #050814 76%); border:1px solid var(--border-dim); display:flex; align-items:center; justify-content:center; padding:14px; overflow:hidden;">
+          <img id="modalMainImg" src="${p.cutout}" width="${p.cutoutW}" height="${p.cutoutH}" alt="${escapeHtml(p.name)}" style="max-height:100%; max-width:100%; object-fit:contain;" />
         </div>
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex flex-wrap gap-2">
-            ${thumbs
-              .map(
-                (t, idx) =>
-                  `<button type="button" data-mthumb="${t.src}" class="px-3 py-1.5 rounded-lg text-xs font-hud font-bold border ${
-                    idx === 0 ? "bg-cyan-400 text-slate-950 border-transparent" : "bg-slate-900 text-slate-200 border-white/15 hover:border-cyan-400"
-                  } transition">${t.label}</button>`
-              )
-              .join("")}
-          </div>
-          <a href="${p.flyer}" download="${p.id}_cyberpunk.webp" class="text-[11px] font-hud font-bold text-amber-300 hover:text-amber-200 underline">⬇ Descargar Flyer</a>
+        <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:10px;">
+          ${views
+            .map(
+              (v, i) =>
+                `<button type="button" data-mthumb="${v.src}" data-mw="${v.w}" data-mh="${v.h}" class="chip-btn ${i === 0 ? "active" : ""}">${v.label}</button>`
+            )
+            .join("")}
         </div>
       </div>
 
-      <div class="md:col-span-6 space-y-4">
+      <div style="display:flex; flex-direction:column; gap:12px;">
         <div>
-          <span class="font-hud text-xs font-bold uppercase tracking-widest" style="color:${escapeHtml(p.accent)}">${escapeHtml(p.categoryLabel)}</span>
-          <h2 class="font-cyber font-extrabold text-3xl text-white uppercase mt-1">${escapeHtml(p.name)}</h2>
-          <p class="text-xs sm:text-sm text-slate-300 mt-1.5 leading-relaxed">${escapeHtml(p.description)}</p>
+          <span class="sec-kicker" style="color:${escapeHtml(p.accent)}">${escapeHtml(p.categoryLabel)}</span>
+          <h2 id="detailModalTitle" class="sec-title" style="font-size:32px; margin:2px 0 6px;">${escapeHtml(p.name)}</h2>
+          <p class="sec-sub" style="color:var(--text-sub);">${escapeHtml(p.description)}</p>
         </div>
 
-        <div class="flex items-baseline justify-between bg-slate-900/80 border border-white/10 rounded-xl p-3.5">
+        <div style="display:flex; align-items:center; justify-content:space-between; padding:12px 14px; border-radius:12px; background:rgba(11,19,43,0.9); border:1px solid var(--border-dim);">
           <div>
-            <span class="text-[10px] font-hud uppercase tracking-wider text-slate-400 block">Precio Oficial</span>
-            <span class="font-cyber font-extrabold text-3xl text-amber-300">${p.priceDisplay}</span>
+            <span style="font-size:10px; text-transform:uppercase; color:var(--text-muted); display:block;">Precio Oficial</span>
+            <strong class="card-price" style="font-size:34px;">${p.priceDisplay}</strong>
           </div>
-          <span class="font-hud text-xs font-bold px-3 py-1 rounded-lg ${
-            p.stock > 0 ? "bg-emerald-500/20 text-emerald-300 border border-emerald-400/40" : "bg-amber-500/15 text-amber-300 border border-amber-400/40"
-          }">
-            ${p.stock > 0 ? `● ${p.stock} disponibles en Cusco` : "📦 Disponible bajo pedido"}
+          <span class="${p.stock > 0 ? "badge-stock" : "badge-order"}" style="font-size:12px; padding:6px 10px;">
+            ${p.stock > 0 ? `● ${p.stock} en stock Cusco` : "📦 Bajo pedido"}
           </span>
         </div>
 
-        <ul class="space-y-1.5">
-          ${(p.specs || []).map((s) => `<li class="text-xs text-slate-200 flex items-center gap-2"><span class="text-cyan-400">▸</span> ${escapeHtml(s)}</li>`).join("")}
+        <ul style="list-style:none; padding:0; margin:0; display:flex; flex-direction:column; gap:6px; font-size:13px;">
+          ${(p.specs || []).map((s) => `<li><span style="color:var(--cyan);">◢</span> ${escapeHtml(s)}</li>`).join("")}
         </ul>
 
-        ${p.includes ? `<div class="text-xs text-slate-400 bg-slate-900/60 border border-white/5 rounded-xl p-3">${escapeHtml(p.includes)}</div>` : ""}
+        ${p.includes ? `<div style="font-size:12px; color:var(--text-muted); background:rgba(255,255,255,0.04); padding:10px; border-radius:10px;">${escapeHtml(p.includes)}</div>` : ""}
 
-        <div class="flex flex-wrap gap-2.5 pt-1">
-          <button type="button" id="modalAddBtn" data-pid="${p.id}" class="flex-1 h-11 px-5 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-hud font-bold text-xs sm:text-sm uppercase tracking-wider transition">
-            ${p.stock > 0 ? "+ Añadir al Carrito" : "+ Añadir a Reserva"}
-          </button>
-          <a href="https://wa.me/${WHATSAPP_MAIN}?text=${encodeURIComponent(`Hola Ulianov, me interesa el modelo ${p.name} (${p.priceDisplay}). ¿Me das más detalles?`)}" target="_blank" rel="noopener" class="h-11 px-5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-hud font-bold text-xs sm:text-sm uppercase tracking-wider flex items-center gap-1.5 transition">
-            WhatsApp
-          </a>
+        <div style="display:flex; flex-wrap:wrap; gap:8px;">
+          <button type="button" id="modalAddBtn" class="btn-cyber-primary" style="flex:1; justify-content:center;">${p.stock > 0 ? "+ Añadir al Carrito" : "+ Añadir a Reserva"}</button>
+          <a href="https://wa.me/${WHATSAPP_MAIN}?text=${encodeURIComponent(`Hola Ulianov, me interesa el modelo ${p.name} (${p.priceDisplay}). ¿Me das más detalles?`)}" target="_blank" rel="noopener" class="btn-cyber-gold">💬 WhatsApp</a>
+          <button type="button" id="modalCopyLinkBtn" class="btn-mini" style="height:46px; padding:0 14px;">🔗 Copiar enlace</button>
         </div>
       </div>
     </div>
@@ -654,33 +711,39 @@ function openDetailModal(id) {
 
   $$("[data-mthumb]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      $("#modalMainImg").src = btn.dataset.mthumb;
-      $$("[data-mthumb]").forEach((b) => {
-        b.className = "px-3 py-1.5 rounded-lg text-xs font-hud font-bold border bg-slate-900 text-slate-200 border-white/15 hover:border-cyan-400 transition";
-      });
-      btn.className = "px-3 py-1.5 rounded-lg text-xs font-hud font-bold border bg-cyan-400 text-slate-950 border-transparent transition";
+      const mImg = $("#modalMainImg");
+      if (mImg) {
+        mImg.src = btn.dataset.mthumb;
+        mImg.width = Number(btn.dataset.mw);
+        mImg.height = Number(btn.dataset.mh);
+      }
+      $$("[data-mthumb]").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
     });
   });
 
   $("#modalAddBtn")?.addEventListener("click", () => {
-    addToCart(p.id, 1);
-    closeDetailModal();
-    openCart();
+    if (addToCart(p.id, 1)) {
+      closeAllOverlays();
+      openOverlay($("#cartDrawer"), "#closeCartBtn");
+    }
   });
 
-  const bd = $("#detailModalBackdrop");
-  bd?.classList.remove("hidden");
-  bd?.classList.add("flex");
-}
+  $("#modalCopyLinkBtn")?.addEventListener("click", async () => {
+    const shareUrl = `${window.location.origin}${window.location.pathname}?modelo=${encodeURIComponent(p.id)}`;
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      showToast("🔗 Enlace directo copiado para WhatsApp");
+    } catch {
+      showToast(shareUrl);
+    }
+  });
 
-function closeDetailModal() {
-  const bd = $("#detailModalBackdrop");
-  bd?.classList.add("hidden");
-  bd?.classList.remove("flex");
+  openOverlay($("#detailModalBackdrop"), "#closeDetailModalBtn");
 }
 
 /* ===========================
-   READY PACKS & CUSTOM BUILDER
+   PACKS & CUSTOM BUILDER
    =========================== */
 function renderReadyPacks() {
   const grid = $("#readyPacksGrid");
@@ -690,21 +753,21 @@ function renderReadyPacks() {
     {
       title: "Pack Gaming FPS Pro",
       badge: "ESPORTS 2026",
-      accent: "#00D4FF",
+      accent: "#00E5FF",
       ids: ["29_kz_axas", "26_adaptador_usbc", "27_estuche_kz"],
-      desc: "KZ AXAS (1 ud) + Adaptador USB-C + Estuche Rígido KZ con promo de S/ 10.00."
+      desc: "KZ AXAS + Adaptador USB-C + Estuche Rígido KZ con promo de S/ 10.00."
     },
     {
       title: "Pack Audiófilo Planar 2026",
       badge: "TOP CALIDAD",
-      accent: "#E5B85C",
+      accent: "#F5FF75",
       ids: ["28_kz_castor_pro_2", "24_cable_kz_silver", "27_estuche_kz"],
       desc: "KZ Castor Pro 2 + Cable Plateado KZ + Estuche Rígido KZ a S/ 10.00."
     },
     {
       title: "Pack Gamer Best-Seller",
       badge: "CALIDAD / PRECIO",
-      accent: "#00F5A0",
+      accent: "#00FF88",
       ids: ["03_kz_edx_pro", "26_adaptador_usbc", "27_estuche_kz"],
       desc: "KZ EDX Pro + Adaptador USB-C 3.5mm + Estuche Rígido KZ a S/ 10.00."
     }
@@ -716,26 +779,24 @@ function renderReadyPacks() {
       const regularSum = prods.reduce((s, p) => s + p.price, 0);
       const packTotal = prods.reduce((s, p) => s + (p.id === "27_estuche_kz" ? 10 : p.price), 0);
       return `
-        <div class="bg-slate-900/80 border border-white/10 rounded-2xl p-5 flex flex-col justify-between">
+        <div class="pack-card">
           <div>
-            <div class="flex items-center justify-between gap-2 mb-3">
-              <span class="text-[10px] font-hud font-bold uppercase tracking-widest px-2.5 py-1 rounded bg-white/10" style="color:${pk.accent}">${pk.badge}</span>
-              <span class="text-[11px] font-bold text-emerald-400">Ahorra ${money(regularSum - packTotal)}</span>
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span style="font-size:10px; font-weight:800; color:${pk.accent}; letter-spacing:0.1em;">${pk.badge}</span>
+              <span style="font-size:11px; font-weight:700; color:var(--emerald);">Ahorra ${money(regularSum - packTotal)}</span>
             </div>
-            <div class="flex items-center gap-2 mb-3">
-              ${prods.map((p) => `<img src="${p.cutout}" alt="${escapeHtml(p.name)}" class="w-14 h-14 object-contain bg-slate-950 rounded-xl p-1.5 border border-white/5" />`).join("")}
+            <div class="pack-thumbs">
+              ${prods.map((p) => `<img src="${p.cutout}" width="${p.cutoutW}" height="${p.cutoutH}" alt="${escapeHtml(p.name)}" class="pack-thumb" />`).join("")}
             </div>
-            <h3 class="font-cyber font-bold text-xl text-white">${pk.title}</h3>
-            <p class="text-xs text-slate-400 mt-1 mb-4">${pk.desc}</p>
+            <h3 style="margin:0 0 4px; font-family:var(--font-cond); font-style:italic; font-weight:900; font-size:24px;">${pk.title}</h3>
+            <p class="sec-sub">${pk.desc}</p>
           </div>
-          <div class="pt-3 border-t border-white/10 flex items-center justify-between gap-2">
+          <div style="display:flex; align-items:center; justify-content:space-between; padding-top:12px; border-top:1px solid var(--border-dim);">
             <div>
-              <span class="text-[11px] text-slate-500 line-through block">${money(regularSum)}</span>
-              <span class="font-cyber font-extrabold text-2xl text-amber-300">${money(packTotal)}</span>
+              <span style="font-size:11px; text-decoration:line-through; color:var(--text-muted); display:block;">${money(regularSum)}</span>
+              <strong class="card-price" style="font-size:28px;">${money(packTotal)}</strong>
             </div>
-            <button type="button" data-add-pack="${idx}" class="h-10 px-4 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-hud font-bold text-xs uppercase tracking-wider transition">
-              + Añadir Pack
-            </button>
+            <button type="button" data-add-pack="${idx}" class="btn-add-stock">+ Añadir Pack</button>
           </div>
         </div>
       `;
@@ -745,8 +806,7 @@ function renderReadyPacks() {
   $$("[data-add-pack]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const pk = packs[Number(btn.dataset.addPack)];
-      pk.ids.forEach((id) => addToCart(id, 1));
-      openCart();
+      if (addPackAtomic(pk.ids)) openOverlay($("#cartDrawer"), "#closeCartBtn");
     });
   });
 }
@@ -760,25 +820,23 @@ function initPackBuilder() {
   const inStockIems = PRODUCTS.filter((p) => p.stock > 0 && p.storeCategory === "iem");
   const upgrades = PRODUCTS.filter((p) => p.stock > 0 && (p.storeCategory === "cables" || p.id === "26_adaptador_usbc"));
 
-  iemSel.innerHTML = inStockIems
-    .map((p) => `<option value="${p.id}">${escapeHtml(p.name)} — ${p.priceDisplay} (${p.stock} disp.)</option>`)
-    .join("");
+  iemSel.innerHTML = inStockIems.map((p) => `<option value="${p.id}">${escapeHtml(p.name)} — ${p.priceDisplay} (${p.stock} disp.)</option>`).join("");
+  upgSel.innerHTML = `<option value="">Ninguno (Solo audífono)</option>` + upgrades.map((p) => `<option value="${p.id}">${escapeHtml(p.name)} — ${p.priceDisplay}</option>`).join("");
 
-  upgSel.innerHTML =
-    `<option value="">Ninguno (Solo audífono)</option>` +
-    upgrades.map((p) => `<option value="${p.id}">${escapeHtml(p.name)} — ${p.priceDisplay}</option>`).join("");
+  const getPackIds = () => {
+    const ids = [iemSel.value];
+    if (upgSel.value) ids.push(upgSel.value);
+    if (caseCheck.checked) ids.push("27_estuche_kz");
+    return ids;
+  };
 
   const recalc = () => {
-    const selectedIds = [iemSel.value];
-    if (upgSel.value) selectedIds.push(upgSel.value);
-    if (caseCheck.checked) selectedIds.push("27_estuche_kz");
-
-    const items = selectedIds.map((id) => PRODUCTS.find((p) => p.id === id)).filter(Boolean);
+    const items = getPackIds().map((id) => PRODUCTS.find((p) => p.id === id)).filter(Boolean);
     const total = items.reduce((s, p) => s + (p.id === "27_estuche_kz" ? 10 : p.price), 0);
     $("#builderTotalPrice").textContent = money(total);
-    $("#builderSavingsTag").textContent = caseCheck.checked ? "Incluye Estuche Promo S/ 10.00 (-S/ 2)" : "";
+    $("#builderSavingsTag").textContent = caseCheck.checked ? "Estuche promo S/ 10.00 (-S/ 2)" : "";
     $("#builderPreviewThumbs").innerHTML = items
-      .map((p) => `<img src="${p.cutout}" alt="${escapeHtml(p.name)}" class="w-10 h-10 object-contain rounded-full bg-slate-900 border border-white/20 p-1" />`)
+      .map((p) => `<img src="${p.cutout}" width="${p.cutoutW}" height="${p.cutoutH}" alt="${escapeHtml(p.name)}" style="width:36px; height:36px; object-fit:contain; border-radius:8px; background:#060817; padding:3px;" />`)
       .join("");
     return items;
   };
@@ -789,15 +847,12 @@ function initPackBuilder() {
   recalc();
 
   $("#builderAddCartBtn")?.addEventListener("click", () => {
-    const items = recalc();
-    items.forEach((p) => addToCart(p.id, 1));
-    openCart();
+    if (addPackAtomic(getPackIds())) openOverlay($("#cartDrawer"), "#closeCartBtn");
   });
 
   $("#builderWhatsappBtn")?.addEventListener("click", () => {
     const items = recalc();
     const total = items.reduce((s, p) => s + (p.id === "27_estuche_kz" ? 10 : p.price), 0);
-    const listText = items.map((p) => `• 1x ${p.name} (${money(p.id === "27_estuche_kz" ? 10 : p.price)})`).join("\n");
     const cliente = clientName || "Cliente Web";
     sendN8nEvent({
       tipo: "nuevo_pedido",
@@ -812,178 +867,20 @@ function initPackBuilder() {
       total: total + DELIVERY_CUSCO_FEE,
       timestamp: new Date().toISOString()
     });
-    const msg = `🎛️ *¡Hola Ulianov! Armé este Pack Personalizado en la tienda web Vayotech:*\n\n${listText}\n\n💰 *Total Pack:* ${money(total)}\n👤 *Cliente:* ${cliente}\n\n¿Me confirmas stock para coordinar hoy?`;
+    const listText = items.map((p) => `• 1x ${p.name} (${money(p.id === "27_estuche_kz" ? 10 : p.price)})`).join("\n");
+    const msg = `🎛️ *¡Hola Ulianov! Armé este Pack Personalizado en Vayotech:*\n\n${listText}\n\n💰 *Total Pack:* ${money(total)}\n👤 *Cliente:* ${cliente}\n\n¿Me confirmas stock para coordinar hoy?`;
     window.open(`https://wa.me/${WHATSAPP_MAIN}?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
   });
 }
 
 /* ===========================
-   REVIEWS & ADMIN EXPORTER
-   =========================== */
-function renderReviews() {
-  const grid = $("#reviewsGrid");
-  if (!grid) return;
-  let extra = [];
-  try {
-    extra = JSON.parse(localStorage.getItem("vt_user_reviews") || "[]");
-  } catch {}
-  const all = [...extra, ...DEFAULT_REVIEWS].slice(0, 4);
-  grid.innerHTML = all
-    .map(
-      (r) => `
-      <div class="bg-slate-900/70 border border-white/10 rounded-2xl p-4">
-        <div class="flex items-center justify-between mb-2">
-          <strong class="text-xs sm:text-sm text-white">${escapeHtml(r.author)}</strong>
-          <span class="text-xs text-amber-400">★★★★★</span>
-        </div>
-        <p class="text-xs text-slate-300 leading-relaxed">"${escapeHtml(r.text)}"</p>
-        <span class="text-[10px] text-cyan-300 mt-2 block">${escapeHtml(r.city)}</span>
-      </div>
-    `
-    )
-    .join("");
-}
-
-function openAdminModal() {
-  const wrap = $("#adminTableWrap");
-  if (!wrap) return;
-  wrap.innerHTML = PRODUCTS.map(
-    (p) => `
-    <div class="grid grid-cols-12 gap-2 items-center bg-slate-900/80 border border-white/10 rounded-xl px-3 py-2 text-xs">
-      <div class="col-span-6 truncate font-semibold text-white">${escapeHtml(p.name)}</div>
-      <div class="col-span-3 flex items-center gap-1">
-        <span class="text-slate-400">S/</span>
-        <input type="number" step="1" min="1" data-adm-price="${p.id}" value="${p.price}" class="w-full h-8 px-2 rounded bg-slate-950 border border-white/15 text-white" />
-      </div>
-      <div class="col-span-3 flex items-center gap-1">
-        <span class="text-slate-400">Stk:</span>
-        <input type="number" step="1" min="0" data-adm-stock="${p.id}" value="${p.stock}" class="w-full h-8 px-2 rounded bg-slate-950 border border-white/15 text-white" />
-      </div>
-    </div>
-  `
-  ).join("");
-
-  const bd = $("#adminModalBackdrop");
-  bd?.classList.remove("hidden");
-  bd?.classList.add("flex");
-}
-
-function buildInventoryExportJson() {
-  const items = {};
-  for (const p of PRODUCTS) {
-    const priceInput = document.querySelector(`[data-adm-price="${p.id}"]`);
-    const stockInput = document.querySelector(`[data-adm-stock="${p.id}"]`);
-    items[p.id] = {
-      price: Number(priceInput ? priceInput.value : p.price),
-      stock: Number(stockInput ? stockInput.value : p.stock),
-      accent: p.accent,
-      audioTags: p.audioTags || [],
-      isNew2026: Boolean(p.isNew2026),
-      ...(p.promoPriceWithIem ? { promoPriceWithIem: p.promoPriceWithIem } : {}),
-      ...(p.promoNote ? { promoNote: p.promoNote } : {})
-    };
-  }
-  return JSON.stringify(
-    {
-      updatedAt: new Date().toISOString().slice(0, 10),
-      currency: "PEN",
-      deliveryCusco: DELIVERY_CUSCO_FEE,
-      items
-    },
-    null,
-    2
-  );
-}
-
-/* ===========================
-   THREE.JS & GSAP MOTION
-   =========================== */
-function initThreeHero() {
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const canvas = $("#heroCanvas");
-  if (!canvas || !window.THREE) return;
-
-  try {
-    const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
-    const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(55, canvas.clientWidth / (canvas.clientHeight || 1), 1, 1000);
-    camera.position.set(0, 35, 130);
-
-    const count = 420;
-    const positions = new Float32Array(count * 3);
-    for (let i = 0; i < count; i++) {
-      positions[i * 3] = ((i % 28) - 14) * 14;
-      positions[i * 3 + 1] = 0;
-      positions[i * 3 + 2] = (Math.floor(i / 28) - 7) * 14;
-    }
-    const geom = new THREE.BufferGeometry();
-    geom.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-    const mat = new THREE.PointsMaterial({ color: 0x00d4ff, size: 2.1, transparent: true, opacity: 0.55 });
-    const points = new THREE.Points(geom, mat);
-    scene.add(points);
-
-    const resize = () => {
-      const w = canvas.parentElement?.clientWidth || window.innerWidth;
-      const h = canvas.parentElement?.clientHeight || 560;
-      renderer.setSize(w, h, false);
-      camera.aspect = w / h;
-      camera.updateProjectionMatrix();
-    };
-    resize();
-    window.addEventListener("resize", resize);
-
-    let active = true;
-    if ("IntersectionObserver" in window) {
-      const obs = new IntersectionObserver((entries) => {
-        active = entries[0]?.isIntersecting ?? true;
-      });
-      obs.observe(canvas);
-    }
-
-    let t = 0;
-    const animate = () => {
-      requestAnimationFrame(animate);
-      if (!active) return;
-      t += 0.025;
-      const arr = geom.attributes.position.array;
-      for (let i = 0; i < count; i++) {
-        const x = arr[i * 3];
-        const z = arr[i * 3 + 2];
-        arr[i * 3 + 1] = Math.sin(x * 0.05 + t) * 6 + Math.cos(z * 0.06 + t) * 6;
-      }
-      geom.attributes.position.needsUpdate = true;
-      renderer.render(scene, camera);
-    };
-    animate();
-  } catch {
-    // Graceful no-WebGL fallback
-  }
-}
-
-function initGsapAnimations() {
-  if (!window.gsap || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  try {
-    gsap.from(".hero-stagger", {
-      y: 22,
-      opacity: 0,
-      duration: 0.65,
-      stagger: 0.12,
-      ease: "power2.out",
-      clearProps: "transform,opacity"
-    });
-  } catch {}
-}
-
-/* ===========================
-   3-MODEL COMPARATOR
+   COMPARATOR & KOALA AI CHAT
    =========================== */
 function toggleCompare(id) {
-  if (compareIds.includes(id)) {
-    compareIds = compareIds.filter((x) => x !== id);
-  } else {
+  if (compareIds.includes(id)) compareIds = compareIds.filter((x) => x !== id);
+  else {
     if (compareIds.length >= 3) {
-      showActionToast("Máximo 3 modelos para comparar a la vez.");
+      showToast("Máximo 3 modelos para comparar a la vez.");
       return;
     }
     compareIds.push(id);
@@ -995,57 +892,43 @@ function toggleCompare(id) {
 function renderCompareBar() {
   const bar = $("#compareBar");
   const thumbs = $("#compareThumbs");
-  const countEl = $("#compareCountText");
-  if (!bar || !thumbs || !countEl) return;
+  if (!bar || !thumbs) return;
   if (compareIds.length === 0) {
-    bar.classList.add("hidden");
-    bar.classList.remove("flex");
+    bar.classList.remove("is-open");
     return;
   }
-  bar.classList.remove("hidden");
-  bar.classList.add("flex");
-  countEl.textContent = compareIds.length;
+  bar.classList.add("is-open");
+  $("#compareCountText").textContent = compareIds.length;
   thumbs.innerHTML = compareIds
     .map((id) => PRODUCTS.find((p) => p.id === id))
     .filter(Boolean)
-    .map(
-      (p) =>
-        `<div class="flex items-center gap-1.5 bg-slate-900 border border-white/15 rounded-lg px-2 py-1">
-          <img src="${p.cutout}" alt="${escapeHtml(p.name)}" class="w-6 h-6 object-contain" />
-          <span class="text-[11px] font-bold text-white hidden sm:inline">${escapeHtml(p.name)}</span>
-        </div>`
-    )
+    .map((p) => `<img src="${p.cutout}" width="${p.cutoutW}" height="${p.cutoutH}" alt="${escapeHtml(p.name)}" style="width:28px; height:28px; object-fit:contain; background:#0b132b; border-radius:6px; padding:2px;" />`)
     .join("");
 }
 
 function openCompareModal() {
   const body = $("#compareTableBody");
-  if (!body) return;
+  if (!body || !compareIds.length) return;
   const list = compareIds.map((id) => PRODUCTS.find((p) => p.id === id)).filter(Boolean);
-  if (list.length === 0) return;
-
   body.innerHTML = list
     .map(
       (p) => `
-      <div class="bg-slate-900/90 border border-white/10 rounded-2xl p-4 flex flex-col justify-between gap-3">
+      <div class="pack-card">
         <div>
-          <div class="h-36 flex items-center justify-center bg-slate-950 rounded-xl p-3 mb-3">
-            <img src="${p.cutout}" alt="${escapeHtml(p.name)}" class="max-h-full max-w-full object-contain" />
+          <div style="height:130px; display:flex; align-items:center; justify-content:center; background:#050814; border-radius:12px; padding:10px; margin-bottom:10px;">
+            <img src="${p.cutout}" width="${p.cutoutW}" height="${p.cutoutH}" alt="${escapeHtml(p.name)}" style="max-height:100%; object-fit:contain;" />
           </div>
-          <div class="text-[10px] font-hud uppercase tracking-widest" style="color:${escapeHtml(p.accent)}">${escapeHtml(p.categoryLabel)}</div>
-          <h4 class="font-cyber font-bold text-lg text-white">${escapeHtml(p.name)}</h4>
-          <div class="flex items-center justify-between mt-1.5 pb-2 border-b border-white/10">
-            <span class="font-cyber font-extrabold text-2xl text-amber-300">${p.priceDisplay}</span>
-            <span class="text-[11px] font-bold ${p.stock > 0 ? "text-emerald-300" : "text-amber-300"}">${p.stock > 0 ? `${p.stock} en Cusco` : "Bajo Pedido"}</span>
+          <span class="card-cat" style="color:${escapeHtml(p.accent)}">${escapeHtml(p.categoryLabel)}</span>
+          <h4 class="card-title">${escapeHtml(p.name)}</h4>
+          <div style="display:flex; justify-content:space-between; align-items:center; padding-bottom:8px; border-bottom:1px solid var(--border-dim);">
+            <strong class="card-price">${p.priceDisplay}</strong>
+            <span class="${p.stock > 0 ? "badge-stock" : "badge-order"}">${p.stock > 0 ? `${p.stock} en Cusco` : "Bajo Pedido"}</span>
           </div>
-          <ul class="space-y-1 mt-2.5 text-xs text-slate-300">
+          <ul style="list-style:none; padding:0; margin:10px 0; font-size:12px; display:flex; flex-direction:column; gap:4px;">
             ${(p.specs || []).map((s) => `<li>▸ ${escapeHtml(s)}</li>`).join("")}
           </ul>
-          <p class="text-[11px] text-slate-400 mt-2">${escapeHtml(p.includes)}</p>
         </div>
-        <button type="button" data-cmp-add="${p.id}" class="w-full h-10 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-hud font-bold text-xs uppercase tracking-wider">
-          + Añadir al Carrito
-        </button>
+        <button type="button" data-cmp-add="${p.id}" class="btn-add-stock" style="width:100%; height:40px;">+ Añadir al Carrito</button>
       </div>
     `
     )
@@ -1053,59 +936,51 @@ function openCompareModal() {
 
   $$("[data-cmp-add]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      addToCart(btn.dataset.cmpAdd, 1);
-      $("#compareModalBackdrop")?.classList.add("hidden");
-      $("#compareModalBackdrop")?.classList.remove("flex");
-      openCart();
+      if (addToCart(btn.dataset.cmpAdd, 1)) {
+        closeAllOverlays();
+        openOverlay($("#cartDrawer"), "#closeCartBtn");
+      }
     });
   });
-
-  $("#compareModalBackdrop")?.classList.remove("hidden");
-  $("#compareModalBackdrop")?.classList.add("flex");
+  openOverlay($("#compareModalBackdrop"), "#closeCompareModalBtn");
 }
 
-/* ===========================
-   KOALA AI CONVERSATIONAL ADVISOR
-   =========================== */
 function appendChatBubble(text, isUser = false, recs = [], addonNote = "") {
   const area = $("#chatMessages");
   if (!area) return;
   const row = document.createElement("div");
-  row.className = isUser ? "flex justify-end" : "flex justify-start";
+  row.style.display = "flex";
+  row.style.justifyContent = isUser ? "flex-end" : "flex-start";
 
   const bubble = document.createElement("div");
-  bubble.className = isUser
-    ? "max-w-[85%] rounded-2xl rounded-tr-sm px-3.5 py-2.5 bg-cyan-400 text-slate-950 font-semibold"
-    : "max-w-[92%] rounded-2xl rounded-tl-sm px-3.5 py-2.5 bg-slate-900 border border-white/10 text-slate-200 space-y-2.5";
+  bubble.style.cssText = isUser
+    ? "max-width:85%; padding:10px 12px; border-radius:14px 14px 4px 14px; background:var(--cyan); color:#060817; font-weight:700;"
+    : "max-width:92%; padding:10px 12px; border-radius:14px 14px 14px 4px; background:#0b132b; border:1px solid rgba(255,255,255,0.1); display:flex; flex-direction:column; gap:8px;";
 
-  const pText = document.createElement("p");
-  pText.textContent = text;
-  bubble.appendChild(pText);
+  const p = document.createElement("p");
+  p.style.margin = "0";
+  p.textContent = text;
+  bubble.appendChild(p);
 
   if (addonNote) {
     const note = document.createElement("div");
-    note.className = "text-[11px] px-2.5 py-1.5 rounded-lg bg-amber-400/15 border border-amber-400/35 text-amber-200";
+    note.style.cssText = "padding:6px 8px; border-radius:8px; background:rgba(245,255,117,0.12); border:1px solid rgba(245,255,117,0.35); color:#f5ff75; font-size:11px;";
     note.textContent = addonNote;
     bubble.appendChild(note);
   }
 
-  if (recs.length > 0) {
-    const cardsWrap = document.createElement("div");
-    cardsWrap.className = "space-y-2 pt-1";
-    recs.forEach((p) => {
-      const card = document.createElement("div");
-      card.className = "flex items-center gap-2.5 p-2 rounded-xl bg-slate-950/90 border border-white/10";
-      card.innerHTML = `
-        <img src="${p.cutout}" alt="${escapeHtml(p.name)}" class="w-11 h-11 object-contain flex-shrink-0" />
-        <div class="flex-1 min-w-0">
-          <div class="font-bold text-white truncate">${escapeHtml(p.name)}</div>
-          <div class="text-[11px] text-amber-300 font-bold">${p.priceDisplay} · <span class="${p.stock > 0 ? "text-emerald-300" : "text-slate-400"}">${p.stock > 0 ? `${p.stock} en Cusco` : "Bajo pedido"}</span></div>
-        </div>
-        <button type="button" data-chat-add="${p.id}" class="px-2.5 py-1.5 rounded-lg bg-cyan-400 text-slate-950 font-hud font-bold text-[10px] uppercase">+ Carrito</button>
-      `;
-      cardsWrap.appendChild(card);
-    });
-    bubble.appendChild(cardsWrap);
+  for (const rec of recs) {
+    const card = document.createElement("div");
+    card.style.cssText = "display:flex; align-items:center; gap:8px; padding:8px; border-radius:10px; background:#060817; border:1px solid rgba(255,255,255,0.1);";
+    card.innerHTML = `
+      <img src="${rec.cutout}" width="${rec.cutoutW}" height="${rec.cutoutH}" alt="${escapeHtml(rec.name)}" style="width:40px; height:40px; object-fit:contain; flex-shrink:0;" />
+      <div style="flex:1; min-width:0;">
+        <strong style="display:block; font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(rec.name)}</strong>
+        <span style="font-size:11px; color:var(--yellow);">${rec.priceDisplay} · ${rec.stock > 0 ? `${rec.stock} en Cusco` : "Bajo pedido"}</span>
+      </div>
+      <button type="button" data-chat-add="${rec.id}" class="btn-add-stock" style="height:30px; padding:0 10px;">+ Carrito</button>
+    `;
+    bubble.appendChild(card);
   }
 
   row.appendChild(bubble);
@@ -1115,16 +990,12 @@ function appendChatBubble(text, isUser = false, recs = [], addonNote = "") {
 
 function resetChat() {
   chatHistory = [];
-  const area = $("#chatMessages");
-  if (area) area.innerHTML = "";
-  appendChatBubble(
-    "¡Hola! Soy el Asesor IA de VAYOTECH Cusco. Cuéntame para qué buscas tus audífonos (gaming FPS, bajos, estudio, diario), tu presupuesto en S/ o si tu celular usa USB-C y te recomiendo al instante.",
-    false
-  );
+  if ($("#chatMessages")) $("#chatMessages").innerHTML = "";
+  appendChatBubble("¡Hola! Soy el Asesor IA de VAYOTECH Cusco. Escríbeme tu presupuesto en S/, para qué los usarás (FPS, bajos, estudio, diario) o si usas USB-C.", false);
 }
 
 function handleChatQuery(rawText) {
-  const q = rawText.trim();
+  const q = rawText.trim().slice(0, 400);
   if (!q) return;
   appendChatBubble(q, true);
   chatHistory.push({ user: true, text: q });
@@ -1135,25 +1006,16 @@ function handleChatQuery(rawText) {
 
   let tag = null;
   if (/(fps|gaming|warzone|dota|valorant|free\s*fire|pasos|juego)/.test(lower)) tag = "fps";
-  else if (/(bajo|bass|grave|punch|urbano|edm|reggaeton)/.test(lower)) tag = "bass";
+  else if (/(bajo|bass|grave|punch|urbano|edm)/.test(lower)) tag = "bass";
   else if (/(estudio|monitoreo|planar|audi[oó]filo|m[uú]sico|hifi|hi-fi)/.test(lower)) tag = "studio";
   else if (/(bluetooth|tws|inal[aá]mbrico|cable|adaptador)/.test(lower)) tag = "wireless_upgrade";
   else if (/(diario|clase|llamada|barato|econ[oó]mico|universidad)/.test(lower)) tag = "daily";
 
   const needsUsbC = /(usb-c|usbc|type-c|typec|sin jack|iphone 15|iphone 16)/.test(lower);
 
-  let candidates = PRODUCTS.filter((p) => {
-    if (tag && !(p.audioTags || []).includes(tag)) return false;
-    if (budget && p.price > budget) return false;
-    return true;
-  });
-
-  if (candidates.length === 0 && budget) {
-    candidates = PRODUCTS.filter((p) => p.price <= budget);
-  }
-  if (candidates.length === 0) {
-    candidates = PRODUCTS.filter((p) => p.stock > 0);
-  }
+  let candidates = PRODUCTS.filter((p) => (!tag || (p.audioTags || []).includes(tag)) && (!budget || p.price <= budget));
+  if (!candidates.length && budget) candidates = PRODUCTS.filter((p) => p.price <= budget);
+  if (!candidates.length) candidates = PRODUCTS.filter((p) => p.stock > 0);
 
   candidates.sort((a, b) => {
     if ((a.stock > 0) !== (b.stock > 0)) return b.stock > 0 ? 1 : -1;
@@ -1163,13 +1025,9 @@ function handleChatQuery(rawText) {
 
   const top = candidates.slice(0, 3);
   const addonNote = needsUsbC
-    ? "💡 Como usas USB-C sin jack 3.5mm, puedes combinarlo con el Adaptador USB-C a 3.5mm (+S/ 10.00) o el Cable KZ Plateado USB-C (+S/ 30.00), ambos en stock en Cusco."
+    ? "💡 Si tu celular usa USB-C sin jack 3.5mm, puedes combinarlo con el Adaptador USB-C (+S/ 10.00) o Cable Silver USB-C (+S/ 30.00), ambos en stock en Cusco."
     : "";
-
-  const replyText =
-    top.length > 0
-      ? `Encontré ${top.length} opciones ideales${budget ? ` dentro de S/ ${budget}` : ""} (priorizando stock inmediato en Cusco):`
-      : "Aquí tienes nuestras opciones más recomendadas en stock:";
+  const replyText = `Encontré ${top.length} opciones recomendadas${budget ? ` dentro de S/ ${budget}` : ""} (priorizando stock en Cusco):`;
 
   appendChatBubble(replyText, false, top, addonNote);
   chatHistory.push({ user: false, text: `${replyText} (${top.map((x) => x.name).join(", ")})` });
@@ -1187,47 +1045,14 @@ function handleChatQuery(rawText) {
 }
 
 /* ===========================
-   LIVE SOCIAL PROOF TOAST
-   =========================== */
-function initSocialToast() {
-  if (toastMuted) return;
-  const events = [
-    ["Entrega confirmada en Cusco", "1x KZ Castor Pro 2 · Real Plaza Cusco"],
-    ["Pedido enviado", "1x KZ EDX Pro + Estuche · UNSAAC"],
-    ["Stock actualizado", "1x KZ AXAS Gaming · Última unidad en Cusco"]
-  ];
-  let idx = 0;
-  const toast = $("#liveToast");
-  if (!toast) return;
-
-  const fire = () => {
-    if (toastMuted) return;
-    const [title, body] = events[idx % events.length];
-    $("#liveToastTitle").textContent = title;
-    $("#liveToastBody").textContent = body;
-    toast.classList.remove("-translate-y-6", "opacity-0");
-    setTimeout(() => {
-      toast.classList.add("-translate-y-6", "opacity-0");
-    }, 4200);
-    idx += 1;
-  };
-
-  setTimeout(() => {
-    fire();
-    setInterval(fire, 18000);
-  }, 5500);
-}
-
-/* ===========================
    BOOT & EVENT WIRING
    =========================== */
 document.addEventListener("DOMContentLoaded", async () => {
   await loadCatalog();
   cart = readCart();
 
-  // Dynamic meta stats
   if (CATALOG?.meta) {
-    $("#tickerStockText").textContent = `${CATALOG.meta.totalUnits} UNIDADES EN STOCK CUSCO · ${CATALOG.meta.inStockModels} MODELOS ENTREGA INMEDIATA`;
+    $("#tickerStockText").textContent = `${CATALOG.meta.totalUnits} UNIDADES EN STOCK CUSCO · ${CATALOG.meta.inStockModels} MODELOS ENTREGA HOY`;
     $("#heroStockUnitsText").textContent = `${CATALOG.meta.totalUnits} unidades físicas en Cusco`;
     $("#kpiTotalUnits").textContent = CATALOG.meta.totalUnits;
     $("#kpiStockModels").textContent = CATALOG.meta.inStockModels;
@@ -1236,33 +1061,27 @@ document.addEventListener("DOMContentLoaded", async () => {
     $("#badgeTabPreorder").textContent = CATALOG.meta.preorderModels;
   }
 
-  if (clientName) {
-    $("#greetingChipLabel").textContent = `Hola, ${clientName}`;
-  }
+  if (clientName) $("#greetingChipLabel").textContent = `Hola, ${clientName}`;
 
   updateHeroStage(0);
-  heroInterval = setInterval(() => updateHeroStage(heroIndex + 1), 5000);
+  heroTimer = setInterval(() => updateHeroStage(heroIndex + 1), 5000);
   startDispatchCountdown();
+  initCyberCanvas();
   renderCatalog();
   renderReadyPacks();
   initPackBuilder();
   renderCart();
-  renderReviews();
-  refreshIcons();
-  initThreeHero();
-  initGsapAnimations();
-  initSocialToast();
   resetChat();
 
-  if (new URLSearchParams(window.location.search).get("admin") === "1") {
-    openAdminModal();
+  const deepModel = new URLSearchParams(window.location.search).get("modelo");
+  if (deepModel && PRODUCTS.some((p) => p.id === deepModel)) {
+    openDetailModal(deepModel);
   }
 
-  // Hero events
   $("#heroDots")?.addEventListener("click", (e) => {
     const btn = e.target.closest("[data-hdot]");
     if (!btn) return;
-    clearInterval(heroInterval);
+    clearInterval(heroTimer);
     updateHeroStage(Number(btn.dataset.hdot));
   });
   $("#heroCutoutImg")?.addEventListener("click", (e) => {
@@ -1270,45 +1089,53 @@ document.addEventListener("DOMContentLoaded", async () => {
   });
   $("#heroDetailBtn")?.addEventListener("click", (e) => openDetailModal(e.currentTarget.dataset.pid));
   $("#heroAddBtn")?.addEventListener("click", (e) => {
-    addToCart(e.currentTarget.dataset.pid, 1);
-    openCart();
+    if (addToCart(e.currentTarget.dataset.pid, 1)) openOverlay($("#cartDrawer"), "#closeCartBtn");
   });
 
-  // Navbar quick tabs
-  $$("[data-nav-tab]").forEach((link) => {
-    link.addEventListener("click", () => {
-      activeTab = link.dataset.navTab;
+  $$("[data-nav-tab]").forEach((el) => {
+    el.addEventListener("click", () => {
+      activeTab = el.dataset.navTab;
       syncFilterUI();
       renderCatalog();
     });
   });
 
-  // Tabs, categories, advisor, visual mode
-  $$(".tab-pill").forEach((btn) => {
+  $$(".tab-pill").forEach((btn) =>
     btn.addEventListener("click", () => {
       activeTab = btn.dataset.tab;
       syncFilterUI();
       renderCatalog();
-    });
-  });
-
-  $$("#categoryChips .chip-btn").forEach((btn) => {
+    })
+  );
+  $$("#categoryChips .chip-btn").forEach((btn) =>
     btn.addEventListener("click", () => {
       activeCategory = btn.dataset.cat;
       syncFilterUI();
       renderCatalog();
-    });
-  });
-
-  $$("#advisorGrid .advisor-pill").forEach((btn) => {
+    })
+  );
+  $$("#budgetChips .chip-btn").forEach((btn) =>
+    btn.addEventListener("click", () => {
+      activeBudget = btn.dataset.budget;
+      syncFilterUI();
+      renderCatalog();
+    })
+  );
+  $$("#connectorChips .chip-btn").forEach((btn) =>
+    btn.addEventListener("click", () => {
+      activeConn = btn.dataset.conn;
+      syncFilterUI();
+      renderCatalog();
+    })
+  );
+  $$("#advisorGrid .advisor-btn").forEach((btn) =>
     btn.addEventListener("click", () => {
       activeAudioTag = activeAudioTag === btn.dataset.audio ? null : btn.dataset.audio;
       syncFilterUI();
       renderCatalog();
       $("#catalogo")?.scrollIntoView({ behavior: "smooth" });
-    });
-  });
-
+    })
+  );
   $("#clearAudioFilterBtn")?.addEventListener("click", () => {
     activeAudioTag = null;
     syncFilterUI();
@@ -1325,41 +1152,59 @@ document.addEventListener("DOMContentLoaded", async () => {
     syncFilterUI();
     renderCatalog();
   });
+  $("#modeTiktokBtn")?.addEventListener("click", () => {
+    globalVisualMode = "tiktok";
+    syncFilterUI();
+    renderCatalog();
+  });
 
   $("#searchInput")?.addEventListener("input", renderCatalog);
   $("#sortSelect")?.addEventListener("change", renderCatalog);
-
   $("#focusSearchBtn")?.addEventListener("click", () => {
     $("#catalogo")?.scrollIntoView({ behavior: "smooth" });
-    setTimeout(() => $("#searchInput")?.focus(), 250);
+    setTimeout(() => $("#searchInput")?.focus(), 200);
   });
 
-  // Product Grid delegation
   $("#productGrid")?.addEventListener("click", (e) => {
-    const toggleBtn = e.target.closest("[data-card-toggle]");
-    if (toggleBtn) {
+    const modeBtn = e.target.closest("[data-card-mode]");
+    if (modeBtn) {
       e.stopPropagation();
-      const id = toggleBtn.dataset.cardToggle;
-      const p = PRODUCTS.find((x) => x.id === id);
-      const card = toggleBtn.closest(".cyber-card");
-      const stage = card?.querySelector(".card-visual-stage");
+      const p = PRODUCTS.find((x) => x.id === modeBtn.dataset.cardMode);
+      const stage = modeBtn.closest(".card-stage");
       const img = stage?.querySelector("img");
-      if (!p || !img || !stage) return;
-      const showingFlyer = stage.classList.toggle("is-flyer-mode");
-      img.src = showingFlyer ? p.flyer : p.cutout;
-      img.className = showingFlyer ? "flyer-img w-full h-full object-cover" : "cutout-img max-h-[84%] max-w-[86%] object-contain";
-      toggleBtn.textContent = showingFlyer ? "🎧 3D" : "🖼️ Flyer";
+      if (!p || !stage || !img) return;
+      if (!stage.classList.contains("is-flyer") && !stage.classList.contains("is-tiktok")) {
+        stage.classList.add("is-flyer");
+        img.src = p.flyer;
+        img.width = 900;
+        img.height = 900;
+        img.className = "card-full-img";
+        modeBtn.textContent = "📱 9:16";
+      } else if (stage.classList.contains("is-flyer")) {
+        stage.classList.remove("is-flyer");
+        stage.classList.add("is-tiktok");
+        img.src = p.tiktokFlyer;
+        img.width = 540;
+        img.height = 960;
+        img.className = "card-full-img";
+        modeBtn.textContent = "🎧 3D";
+      } else {
+        stage.classList.remove("is-tiktok");
+        img.src = p.cutout;
+        img.width = p.cutoutW;
+        img.height = p.cutoutH;
+        img.className = "card-cutout-img";
+        modeBtn.textContent = "🖼️ Flyer";
+      }
       return;
     }
 
     const swapBtn = e.target.closest("[data-sec-swap]");
     if (swapBtn) {
       e.stopPropagation();
-      const id = swapBtn.dataset.secSwap;
-      const p = PRODUCTS.find((x) => x.id === id);
-      const img = swapBtn.closest(".card-visual-stage")?.querySelector("img");
-      if (!p || !p.secCutout || !img) return;
-      img.src = img.src.includes("_sec.webp") ? p.cutout : p.secCutout;
+      const p = PRODUCTS.find((x) => x.id === swapBtn.dataset.secSwap);
+      const img = swapBtn.closest(".card-stage")?.querySelector("img");
+      if (p?.secCutout && img) img.src = img.src.includes("_sec.webp") ? p.cutout : p.secCutout;
       return;
     }
 
@@ -1372,21 +1217,19 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     const addBtn = e.target.closest("[data-add]");
     if (addBtn) {
-      addToCart(addBtn.dataset.add, 1);
-      openCart();
+      if (addToCart(addBtn.dataset.add, 1)) openOverlay($("#cartDrawer"), "#closeCartBtn");
       return;
     }
 
     const detailEl = e.target.closest("[data-detail]");
-    if (detailEl) {
-      openDetailModal(detailEl.dataset.detail);
-    }
+    if (detailEl) openDetailModal(detailEl.dataset.detail);
   });
 
-  // Cart events
-  $("#openCartBtn")?.addEventListener("click", openCart);
-  $("#closeCartBtn")?.addEventListener("click", closeCart);
-  $("#cartBackdrop")?.addEventListener("click", closeCart);
+  // Cart & Modals wiring
+  $("#openCartBtn")?.addEventListener("click", () => openOverlay($("#cartDrawer"), "#closeCartBtn"));
+  $("#mobileCartBtn")?.addEventListener("click", () => openOverlay($("#cartDrawer"), "#closeCartBtn"));
+  $("#closeCartBtn")?.addEventListener("click", closeAllOverlays);
+  $("#cartBackdrop")?.addEventListener("click", closeAllOverlays);
   $("#checkoutDeliverySelect")?.addEventListener("change", renderCart);
   $("#checkoutWhatsappBtn")?.addEventListener("click", submitCartWhatsApp);
 
@@ -1404,134 +1247,21 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
   });
 
-  // Modals & Keyboard
-  $("#closeDetailModalBtn")?.addEventListener("click", closeDetailModal);
-  $("#detailModalBackdrop")?.addEventListener("click", (e) => {
-    if (e.target === $("#detailModalBackdrop")) closeDetailModal();
-  });
-
-  $("#openNameChipBtn")?.addEventListener("click", () => {
-    $("#nameModalBackdrop")?.classList.remove("hidden");
-    $("#nameModalBackdrop")?.classList.add("flex");
-  });
-  $("#closeNameModalBtn")?.addEventListener("click", () => {
-    $("#nameModalBackdrop")?.classList.add("hidden");
-    $("#nameModalBackdrop")?.classList.remove("flex");
-  });
-  $("#nameForm")?.addEventListener("submit", (e) => {
-    e.preventDefault();
-    clientName = ($("#clientNameInput")?.value || "").trim();
-    localStorage.setItem("vt_client_name", clientName);
-    if (clientName) $("#greetingChipLabel").textContent = `Hola, ${clientName}`;
-    $("#nameModalBackdrop")?.classList.add("hidden");
-    $("#nameModalBackdrop")?.classList.remove("flex");
-    showActionToast(`¡Listo, ${clientName}! Tu nombre se incluirá en tus pedidos.`);
-  });
-
-  $("#openReviewBtn")?.addEventListener("click", () => {
-    $("#reviewModalBackdrop")?.classList.remove("hidden");
-    $("#reviewModalBackdrop")?.classList.add("flex");
-  });
-  $("#closeReviewModalBtn")?.addEventListener("click", () => {
-    $("#reviewModalBackdrop")?.classList.add("hidden");
-    $("#reviewModalBackdrop")?.classList.remove("flex");
-  });
-  $("#reviewForm")?.addEventListener("submit", (e) => {
-    e.preventDefault();
-    const author = $("#reviewAuthorInput").value.trim();
-    const city = $("#reviewCityInput").value.trim();
-    const text = $("#reviewTextInput").value.trim();
-    if (!author || !text) return;
-    let extra = [];
-    try {
-      extra = JSON.parse(localStorage.getItem("vt_user_reviews") || "[]");
-    } catch {}
-    extra.unshift({ author, city, text });
-    localStorage.setItem("vt_user_reviews", JSON.stringify(extra));
-    renderReviews();
-    sendN8nEvent({
-      tipo: "consulta_chatbot",
-      idEvento: `OPINION-${Date.now()}`,
-      cliente: author,
-      preguntaCliente: `OPINIÓN PARA REVISIÓN\nZona: ${city || "Cusco"}\n${text}`,
-      timestamp: new Date().toISOString()
-    });
-    $("#reviewModalBackdrop")?.classList.add("hidden");
-    $("#reviewModalBackdrop")?.classList.remove("flex");
-    e.target.reset();
-    showActionToast("¡Gracias por compartir tu experiencia!");
-  });
-
-  $("#openAdminBtn")?.addEventListener("click", openAdminModal);
-  $("#closeAdminModalBtn")?.addEventListener("click", () => {
-    $("#adminModalBackdrop")?.classList.add("hidden");
-    $("#adminModalBackdrop")?.classList.remove("flex");
-  });
-  $("#copyInventoryJsonBtn")?.addEventListener("click", async () => {
-    try {
-      await navigator.clipboard.writeText(buildInventoryExportJson());
-      showActionToast("inventory.json copiado al portapapeles");
-    } catch {
-      showActionToast("Usa Descargar inventory.json");
-    }
-  });
-  $("#downloadInventoryJsonBtn")?.addEventListener("click", () => {
-    const blob = new Blob([buildInventoryExportJson()], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "inventory.json";
-    a.click();
-    URL.revokeObjectURL(url);
-  });
-
-  $("#muteToastBtn")?.addEventListener("click", () => {
-    toastMuted = true;
-    localStorage.setItem("vt_toast_muted", "1");
-    $("#liveToast")?.classList.add("-translate-y-6", "opacity-0");
-  });
-
-  // Comparator events
   $("#openCompareModalBtn")?.addEventListener("click", openCompareModal);
   $("#clearCompareBtn")?.addEventListener("click", () => {
     compareIds = [];
     renderCompareBar();
     renderCatalog();
   });
-  $("#closeCompareModalBtn")?.addEventListener("click", () => {
-    $("#compareModalBackdrop")?.classList.add("hidden");
-    $("#compareModalBackdrop")?.classList.remove("flex");
-  });
-  $("#compareModalBackdrop")?.addEventListener("click", (e) => {
-    if (e.target === $("#compareModalBackdrop")) {
-      $("#compareModalBackdrop")?.classList.add("hidden");
-      $("#compareModalBackdrop")?.classList.remove("flex");
-    }
-  });
 
-  // Koala AI Chat events
-  $("#openChatBtn")?.addEventListener("click", () => {
-    $("#chatModalBackdrop")?.classList.remove("hidden");
-    $("#chatModalBackdrop")?.classList.add("flex");
-    setTimeout(() => $("#chatInput")?.focus(), 100);
-  });
-  $("#closeChatModalBtn")?.addEventListener("click", () => {
-    $("#chatModalBackdrop")?.classList.add("hidden");
-    $("#chatModalBackdrop")?.classList.remove("flex");
-  });
-  $("#chatModalBackdrop")?.addEventListener("click", (e) => {
-    if (e.target === $("#chatModalBackdrop")) {
-      $("#chatModalBackdrop")?.classList.add("hidden");
-      $("#chatModalBackdrop")?.classList.remove("flex");
-    }
-  });
+  $("#openChatBtn")?.addEventListener("click", () => openOverlay($("#chatModalBackdrop"), "#chatInput"));
+  $("#mobileChatBtn")?.addEventListener("click", () => openOverlay($("#chatModalBackdrop"), "#chatInput"));
   $("#resetChatBtn")?.addEventListener("click", resetChat);
   $("#chatForm")?.addEventListener("submit", (e) => {
     e.preventDefault();
     const inp = $("#chatInput");
-    if (!inp) return;
-    const val = inp.value;
-    inp.value = "";
+    const val = inp?.value || "";
+    if (inp) inp.value = "";
     handleChatQuery(val);
   });
   $("#chatQuickChips")?.addEventListener("click", (e) => {
@@ -1540,18 +1270,74 @@ document.addEventListener("DOMContentLoaded", async () => {
   });
   $("#chatMessages")?.addEventListener("click", (e) => {
     const addBtn = e.target.closest("[data-chat-add]");
-    if (addBtn) {
-      addToCart(addBtn.dataset.chatAdd, 1);
-      openCart();
+    if (addBtn && addToCart(addBtn.dataset.chatAdd, 1)) {
+      closeAllOverlays();
+      openOverlay($("#cartDrawer"), "#closeCartBtn");
     }
   });
 
+  $("#openNameChipBtn")?.addEventListener("click", () => openOverlay($("#nameModalBackdrop"), "#clientNameInput"));
+  $("#nameForm")?.addEventListener("submit", (e) => {
+    e.preventDefault();
+    clientName = ($("#clientNameInput")?.value || "").trim().slice(0, 60);
+    localStorage.setItem("vt_client_name", clientName);
+    if (clientName) $("#greetingChipLabel").textContent = `Hola, ${clientName}`;
+    closeAllOverlays();
+    showToast(`¡Listo, ${clientName || "cliente"}!`);
+  });
+
+  $("#openReviewBtn")?.addEventListener("click", () => openOverlay($("#reviewModalBackdrop"), "#reviewAuthorInput"));
+  $("#reviewForm")?.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const author = $("#reviewAuthorInput").value.trim().slice(0, 60);
+    const city = $("#reviewCityInput").value.trim().slice(0, 60);
+    const text = $("#reviewTextInput").value.trim().slice(0, 400);
+    if (!author || !text) return;
+    sendN8nEvent({
+      tipo: "consulta_chatbot",
+      idEvento: `OPINION-${Date.now()}`,
+      cliente: author,
+      preguntaCliente: `OPINIÓN PARA REVISIÓN\nZona: ${city || "Cusco"}\n${text}`,
+      timestamp: new Date().toISOString()
+    });
+    e.target.reset();
+    closeAllOverlays();
+    showToast("¡Gracias! Tu opinión fue enviada para revisión.");
+  });
+
+  // Close buttons + backdrop click + Focus Trap + Escape
+  ["#closeDetailModalBtn", "#closeCompareModalBtn", "#closeChatModalBtn", "#closeNameModalBtn", "#closeReviewModalBtn"].forEach((sel) => {
+    $(sel)?.addEventListener("click", closeAllOverlays);
+  });
+  $$(".overlay-backdrop").forEach((bd) => {
+    bd.addEventListener("click", (e) => {
+      if (e.target === bd) closeAllOverlays();
+    });
+  });
+
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") {
-      closeDetailModal();
-      closeCart();
+    const active = getActiveOverlay();
+    if (e.key === "Escape" && active) {
+      e.preventDefault();
+      closeAllOverlays();
+      return;
     }
-    if ((e.key === "/" || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k")) && document.activeElement?.tagName !== "INPUT") {
+    if (e.key === "Tab" && active) {
+      const focusables = Array.from(active.querySelectorAll("button,input,select,textarea,a[href]")).filter(
+        (el) => !el.disabled && el.offsetParent !== null
+      );
+      if (!focusables.length) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
+    if ((e.key === "/" || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k")) && !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) {
       e.preventDefault();
       $("#catalogo")?.scrollIntoView({ behavior: "smooth" });
       $("#searchInput")?.focus();

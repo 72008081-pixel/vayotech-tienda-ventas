@@ -1,18 +1,20 @@
-import os
-import glob
+import json
 import shutil
 from pathlib import Path
 from PIL import Image
 
 REPO_ROOT = Path(r"d:\ANTIGRAVITY CUBA V\07. Negocio Vayotech\CARPETA VAYOTECH\vayotech-tienda-ventas")
 FLYERS_SRC = Path(r"d:\ANTIGRAVITY CUBA V\07. Negocio Vayotech\FLYERS_CYBERPUNK_PRO_29")
+TIKTOK_FLYERS_SRC = Path(r"d:\ANTIGRAVITY CUBA V\07. Negocio Vayotech\FLYERS_CYBERPUNK_TIKTOK_PRO_29")
 CUTOUTS_SRC = Path(r"d:\ANTIGRAVITY CUBA V\07. Negocio Vayotech\VAYOTECH_FLYERS_PRO_2026\02_photos_edited\cyber_clean")
 BRAND_SRC = Path(r"d:\ANTIGRAVITY CUBA V\07. Negocio Vayotech\VAYOTECH_FLYERS_PRO_2026\03_brand_assets")
 
 IMAGES_DIR = REPO_ROOT / "images"
 FLYERS_DST = IMAGES_DIR / "flyers"
+TIKTOK_DST = IMAGES_DIR / "flyers_tiktok"
 CUTOUTS_DST = IMAGES_DIR / "cutouts"
 BRAND_DST = IMAGES_DIR / "brand"
+DIMS_OUT = REPO_ROOT / "data" / "dimensions.json"
 
 
 def convert_flyers():
@@ -24,8 +26,21 @@ def convert_flyers():
         dst = FLYERS_DST / f"{src.stem}.webp"
         with Image.open(src) as im:
             im = im.convert("RGB").resize((900, 900), Image.Resampling.LANCZOS)
-            im.save(dst, format="WEBP", quality=88, method=6)
-    print(f"Converted {len(files)} flyers to {FLYERS_DST}")
+            im.save(dst, format="WEBP", quality=86, method=6)
+    print(f"Converted {len(files)} square flyers to {FLYERS_DST}")
+
+
+def convert_tiktok_flyers():
+    TIKTOK_DST.mkdir(parents=True, exist_ok=True)
+    files = sorted(TIKTOK_FLYERS_SRC.glob("*.png"))
+    if len(files) != 29:
+        raise RuntimeError(f"Expected 29 TikTok flyer PNGs in {TIKTOK_FLYERS_SRC}, found {len(files)}")
+    for src in files:
+        dst = TIKTOK_DST / f"{src.stem}.webp"
+        with Image.open(src) as im:
+            im = im.convert("RGB").resize((540, 960), Image.Resampling.LANCZOS)
+            im.save(dst, format="WEBP", quality=82, method=6)
+    print(f"Converted {len(files)} TikTok 9:16 flyers to {TIKTOK_DST}")
 
 
 def convert_cutouts():
@@ -33,6 +48,7 @@ def convert_cutouts():
     files = sorted(CUTOUTS_SRC.glob("*.png"))
     if len(files) != 34:
         raise RuntimeError(f"Expected 34 cutout PNGs in {CUTOUTS_SRC}, found {len(files)}")
+    dims = {}
     for src in files:
         stem = src.stem
         if stem.endswith("_sec_cutout"):
@@ -46,47 +62,33 @@ def convert_cutouts():
             im = im.convert("RGBA")
             w, h = im.size
             max_side = max(w, h)
-            if max_side > 680:
-                scale = 680.0 / max_side
+            if max_side > 640:
+                scale = 640.0 / max_side
                 nw = max(1, int(round(w * scale)))
                 nh = max(1, int(round(h * scale)))
                 im = im.resize((nw, nh), Image.Resampling.LANCZOS)
-            im.save(dst, format="WEBP", quality=90, method=6)
-    print(f"Converted {len(files)} cutouts to {CUTOUTS_DST}")
+            im.save(dst, format="WEBP", quality=88, method=6)
+            dims[out_name] = [im.size[0], im.size[1]]
+    DIMS_OUT.parent.mkdir(parents=True, exist_ok=True)
+    DIMS_OUT.write_text(json.dumps(dims, indent=2) + "\n", encoding="utf-8")
+    print(f"Converted {len(files)} cutouts and wrote {DIMS_OUT}")
 
 
 def convert_brand():
     BRAND_DST.mkdir(parents=True, exist_ok=True)
     kz_svg = BRAND_SRC / "kz_logo.svg"
     koala_png = BRAND_SRC / "vayotech_koala_logo.png"
-    if not kz_svg.exists() or not koala_png.exists():
-        raise RuntimeError("Missing brand assets in 03_brand_assets")
     shutil.copy2(kz_svg, BRAND_DST / "kz_logo.svg")
     with Image.open(koala_png) as im:
         im_rgba = im.convert("RGBA")
-        logo_webp = im_rgba.resize((256, 256), Image.Resampling.LANCZOS)
-        logo_webp.save(BRAND_DST / "vayotech_koala_logo.webp", format="WEBP", quality=92, method=6)
-        fav = im_rgba.resize((64, 64), Image.Resampling.LANCZOS)
-        fav.save(REPO_ROOT / "favicon.png", format="PNG", optimize=True)
+        im_rgba.resize((256, 256), Image.Resampling.LANCZOS).save(BRAND_DST / "vayotech_koala_logo.webp", format="WEBP", quality=90, method=6)
+        im_rgba.resize((64, 64), Image.Resampling.LANCZOS).save(REPO_ROOT / "favicon.png", format="PNG", optimize=True)
     print("Prepared brand assets and favicon.png")
 
 
-def cleanup_legacy():
-    removed = []
-    for rel in ["index.legacy.html", "styles.legacy.css", "screen.png", "images/vayotech_koala_logo.png"]:
-        p = REPO_ROOT / rel
-        if p.exists():
-            p.unlink()
-            removed.append(rel)
-    for jpg in IMAGES_DIR.glob("*.jpg"):
-        jpg.unlink()
-        removed.append(f"images/{jpg.name}")
-    print(f"Cleaned {len(removed)} legacy files.")
-
-
 def main():
-    cleanup_legacy()
     convert_flyers()
+    convert_tiktok_flyers()
     convert_cutouts()
     convert_brand()
 
