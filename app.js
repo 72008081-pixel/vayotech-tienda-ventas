@@ -3,7 +3,71 @@
 const WHATSAPP_MAIN = "51933685462";
 const DELIVERY_CUSCO_FEE = 3;
 const MAX_PREORDER_QTY = 5;
+const VIP_DISCOUNT_AMOUNT = 15;
 const HERO_IDS = ["28_kz_castor_pro_2", "29_kz_axas", "10_kz_zsn_pro_2", "03_kz_edx_pro"];
+
+const DEV_PASS_HASH = "8927c346c1d74";
+const VIP_CODE_HASHES = new Set([
+  "162001c41bdb23",
+  "44123a36e5dd7",
+  "da331546034f",
+  "155383ced41ea0",
+  "1abc982bb25c6d",
+  "144f4bf66dd592",
+  "129acdb6f5636c",
+  "19394e8042f681",
+  "493d2be3f0f",
+  "1494626b7aa564"
+]);
+const VIP_CODES_CIPHER =
+  "DUMvLjUqWUUEGXsNDlNbQ04zNS1+GQEBeyxNP1tHWFZndWl7e1BMQj5dJUcTGBJiFzg2Ql1QWSADegYWekMvLjUqWUUEGWoBAVhbQ04zNS1+GQEBeyJOJ1hHWFZndWl7e1BMQi5WOEwTGBJiFzg2Ql1QWTAHYgEWekMvLjUqWUUEGXYNHFRbQ04zNS1+GQEBeyZNNl5HKQ==";
+
+const READY_PACKS = [
+  {
+    id: "pack_misio_pro",
+    title: "Pack Misio Pro",
+    badge: "PRECIO REBAJADO · CALIDAD",
+    accent: "#00FF88",
+    extraDiscount: 6,
+    cycleMin: 105,
+    offsetMin: 17,
+    ids: ["13_kz_edx_lite", "26_adaptador_usbc", "27_estuche_kz"],
+    desc: "KZ EDX Lite + Adaptador USB-C + Estuche Rígido KZ (S/ 10) + S/ 6.00 OFF extra de combo. ¡Audio real al mejor precio!"
+  },
+  {
+    id: "pack_calidad_precio",
+    title: "Pack Calidad-Precio",
+    badge: "EL MÁS PEDIDO EN CUSCO",
+    accent: "#00E5FF",
+    extraDiscount: 7,
+    cycleMin: 150,
+    offsetMin: 43,
+    ids: ["03_kz_edx_pro", "26_adaptador_usbc", "27_estuche_kz"],
+    desc: "KZ EDX Pro + Adaptador USB-C 3.5mm + Estuche Rígido KZ (S/ 10) + S/ 7.00 OFF extra de combo. Bajos potentes al toque."
+  },
+  {
+    id: "pack_rankeadas_fps",
+    title: "Pack Rankeadas FPS",
+    badge: "MODO COMPETITIVO",
+    accent: "#FF0099",
+    extraDiscount: 10,
+    cycleMin: 195,
+    offsetMin: 68,
+    ids: ["29_kz_axas", "26_adaptador_usbc", "27_estuche_kz"],
+    desc: "KZ AXAS + Adaptador USB-C + Estuche Rígido KZ (S/ 10) + S/ 10.00 OFF extra de combo. Ventaja total en Warzone o Valorant."
+  },
+  {
+    id: "pack_gente_fina",
+    title: "Pack Para Gente Fina",
+    badge: "AUDIÓFILO PREMIUM",
+    accent: "#F5FF75",
+    extraDiscount: 10,
+    cycleMin: 240,
+    offsetMin: 91,
+    ids: ["28_kz_castor_pro_2", "24_cable_kz_silver", "27_estuche_kz"],
+    desc: "KZ Castor Pro 2 Planar + Cable Plateado KZ + Estuche Rígido KZ (S/ 10) + S/ 10.00 OFF extra de combo. Nivel de estudio."
+  }
+];
 
 let CATALOG = null;
 let PRODUCTS = [];
@@ -17,10 +81,59 @@ let globalVisualMode = "cutout"; // "cutout" | "flyer" | "tiktok"
 let heroIndex = 0;
 let heroTimer = null;
 let clientName = localStorage.getItem("vt_client_name") || "";
+let activePromoCode = "";
 let compareIds = [];
 let chatHistory = [];
 let chatDebounceTimer = null;
 let lastFocusedEl = null;
+let devUnlocked = sessionStorage.getItem("vt_dev_unlocked") === "1";
+let devSessionKey = sessionStorage.getItem("vt_dev_k") || "";
+let publicReviews = [];
+let activeSessionsMap = {};
+let presenceChannel = null;
+const SESSION_ID = `vt_${Math.random().toString(36).slice(2, 8)}_${Date.now().toString(36).slice(-4)}`;
+
+function fastHash(str) {
+  let h1 = 0xdeadbeef ^ str.length;
+  let h2 = 0x41c6ce57 ^ str.length;
+  for (let i = 0; i < str.length; i++) {
+    const ch = str.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761);
+    h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16);
+}
+
+function normalizePromoCode(raw) {
+  return String(raw || "").trim().toUpperCase().replace(/\s+/g, "");
+}
+
+function isValidVipCode(raw) {
+  const code = normalizePromoCode(raw);
+  return Boolean(code && VIP_CODE_HASHES.has(fastHash(code)));
+}
+
+function decodeVipCodes(passKey) {
+  if (!passKey) return [];
+  try {
+    const bin = atob(VIP_CODES_CIPHER);
+    let out = "";
+    for (let i = 0; i < bin.length; i++) {
+      out += String.fromCharCode(bin.charCodeAt(i) ^ passKey.charCodeAt(i % passKey.length));
+    }
+    const parsed = JSON.parse(out);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function getCloudDbUrl() {
+  const raw = (localStorage.getItem("vt_cloud_db_url") || window.VAYOTECH_CLOUD_DB_URL || "").trim();
+  return raw.replace(/\/+$/, "");
+}
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
@@ -154,6 +267,39 @@ function getEffectiveUnitPrice(product) {
   return product.price;
 }
 
+function calculateComboDiscount(entries) {
+  if (!entries.length) return 0;
+  const counts = {};
+  let audioQty = 0;
+  let upgradeQty = 0;
+  let caseQty = 0;
+
+  for (const [id, qty] of entries) {
+    counts[id] = qty;
+    const p = PRODUCTS.find((x) => x.id === id);
+    if (!p) continue;
+    if (p.storeCategory === "iem" || p.storeCategory === "tws") audioQty += qty;
+    else if (p.storeCategory === "cables" || p.id === "26_adaptador_usbc") upgradeQty += qty;
+    else if (p.id === "27_estuche_kz") caseQty += qty;
+  }
+
+  if (audioQty <= 0) return 0;
+
+  // Check if cart includes any Ready Pack (highest discount first)
+  let bestReadyDiscount = 0;
+  for (const pk of READY_PACKS) {
+    if (pk.ids.every((id) => (counts[id] || 0) >= 1)) {
+      bestReadyDiscount = Math.max(bestReadyDiscount, pk.extraDiscount);
+    }
+  }
+  if (bestReadyDiscount > 0) return bestReadyDiscount;
+
+  // Custom combo builder discount: 3-piece combo = -S/ 8, 2-piece combo = -S/ 5
+  if (upgradeQty > 0 && caseQty > 0) return 8;
+  if (upgradeQty > 0 || caseQty > 0) return 5;
+  return 0;
+}
+
 function addToCart(id, qtyToAdd = 1) {
   const p = PRODUCTS.find((x) => x.id === id);
   if (!p) return false;
@@ -254,9 +400,12 @@ function renderCart() {
   if (entries.length === 0) {
     container.innerHTML = `<div style="text-align:center; padding:42px 12px; color:var(--text-muted);"><div style="font-size:34px;">🎧</div><strong style="display:block; color:#fff; margin-top:6px;">Tu carrito está vacío</strong><span style="font-size:12px;">Agrega audífonos o arma un pack para coordinar por WhatsApp.</span></div>`;
     if ($("#cartPromoAlert")) $("#cartPromoAlert").style.display = "none";
+    if ($("#cartComboDiscountRow")) $("#cartComboDiscountRow").style.display = "none";
+    if ($("#cartVipDiscountRow")) $("#cartVipDiscountRow").style.display = "none";
     $("#cartSubtotalText").textContent = money(0);
     $("#cartDeliveryText").textContent = money(0);
     $("#cartTotalText").textContent = money(0);
+    updateVipUiBadges();
     return;
   }
 
@@ -286,19 +435,39 @@ function renderCart() {
   }
   container.innerHTML = html;
 
+  const comboDiscount = calculateComboDiscount(entries);
+  const vipDiscount = activePromoCode && isValidVipCode(activePromoCode) ? Math.min(VIP_DISCOUNT_AMOUNT, Math.max(0, subtotal - comboDiscount)) : 0;
+
   if ($("#cartPromoAlert")) {
-    $("#cartPromoAlert").style.display = estuchePromoApplied ? "block" : "none";
+    const promoMsgs = [];
+    if (estuchePromoApplied) promoMsgs.push("Estuche Rígido KZ a S/ 10.00");
+    if (comboDiscount > 0) promoMsgs.push(`Descuento Combo -${money(comboDiscount)}`);
+    if (vipDiscount > 0) promoMsgs.push(`Código VIP -${money(vipDiscount)}`);
+    $("#cartPromoAlert").style.display = promoMsgs.length ? "block" : "none";
+    if (promoMsgs.length) $("#cartPromoAlert").textContent = `🎁 ¡Promos aplicadas! ${promoMsgs.join(" · ")}.`;
+  }
+
+  if ($("#cartComboDiscountRow")) {
+    $("#cartComboDiscountRow").style.display = comboDiscount > 0 ? "flex" : "none";
+    $("#cartComboDiscountText").textContent = `-${money(comboDiscount)}`;
+  }
+
+  if ($("#cartVipDiscountRow")) {
+    $("#cartVipDiscountRow").style.display = vipDiscount > 0 ? "flex" : "none";
+    $("#cartVipDiscountLabel").textContent = `🎟️ Código VIP (${activePromoCode}):`;
+    $("#cartVipDiscountText").textContent = `-${money(vipDiscount)}`;
   }
 
   const deliveryVal = $("#checkoutDeliverySelect")?.value || "cusco:Real Plaza Cusco";
   const isCusco = deliveryVal.startsWith("cusco:") && stockItems.length > 0;
   const deliveryFee = isCusco ? DELIVERY_CUSCO_FEE : 0;
-  const total = subtotal + deliveryFee;
+  const total = Math.max(0, subtotal - comboDiscount - vipDiscount) + deliveryFee;
 
   $("#cartSubtotalText").textContent = money(subtotal);
   $("#cartDeliveryText").textContent =
     stockItems.length === 0 ? "Sin envío hoy (Reserva)" : isCusco ? money(deliveryFee) : "Por coordinar";
   $("#cartTotalText").textContent = money(total);
+  updateVipUiBadges();
 }
 
 function submitCartWhatsApp() {
@@ -321,11 +490,13 @@ function submitCartWhatsApp() {
     return `• ${qty}x ${p.name}${p.stock <= 0 ? " [Bajo Pedido]" : ""} (${money(unit)} c/u) = ${money(line)}`;
   });
 
+  const comboDiscount = calculateComboDiscount(entries);
+  const vipDiscount = activePromoCode && isValidVipCode(activePromoCode) ? Math.min(VIP_DISCOUNT_AMOUNT, Math.max(0, subtotal - comboDiscount)) : 0;
   const deliveryRaw = $("#checkoutDeliverySelect")?.value || "cusco:Real Plaza Cusco";
   const isCusco = deliveryRaw.startsWith("cusco:") && hasStock;
   const deliveryLabel = deliveryRaw.split(":")[1] || deliveryRaw;
   const deliveryFee = isCusco ? DELIVERY_CUSCO_FEE : 0;
-  const total = subtotal + deliveryFee;
+  const total = Math.max(0, subtotal - comboDiscount - vipDiscount) + deliveryFee;
   const payment = $("#checkoutPaymentSelect")?.value || "Yape (933 685 462)";
   const name = ($("#checkoutNameInput")?.value || clientName || "").trim().slice(0, 60) || "Cliente Web";
   const telefono = ($("#checkoutPhoneInput")?.value || "").trim().slice(0, 20) || "No indicado";
@@ -337,12 +508,19 @@ function submitCartWhatsApp() {
     telefono,
     items: orderItems,
     subtotal,
+    comboDiscount,
+    vipCode: vipDiscount > 0 ? activePromoCode : null,
+    vipDiscount,
     deliveryFee,
     deliveryPoint: deliveryLabel,
     paymentMethod: payment,
     total,
     timestamp: new Date().toISOString()
   });
+
+  const discountLines = [];
+  if (comboDiscount > 0) discountLines.push(`🔥 *Descuento Combo:* -${money(comboDiscount)}`);
+  if (vipDiscount > 0) discountLines.push(`🎟️ *Código VIP (${activePromoCode}):* -${money(vipDiscount)}`);
 
   const msg = [
     "🎧 *¡HOLA VAYOTECH! QUIERO CONFIRMAR MI PEDIDO EN CUSCO:*",
@@ -351,6 +529,7 @@ function submitCartWhatsApp() {
     ...lines,
     "",
     `📦 *Subtotal:* ${money(subtotal)}`,
+    ...discountLines,
     isCusco ? `🛵 *Delivery Cusco:* ${money(deliveryFee)}` : "🚚 *Envío / Entrega:* Por coordinar",
     `💰 *TOTAL ESTIMADO:* ${money(total)}`,
     "",
@@ -742,54 +921,21 @@ function renderReadyPacks() {
   const grid = $("#readyPacksGrid");
   if (!grid) return;
 
-  const packs = [
-    {
-      title: "Pack Misio Pro",
-      badge: "PRECIO JUSTO · CALIDAD",
-      accent: "#00FF88",
-      timed: true,
-      ids: ["13_kz_edx_lite", "26_adaptador_usbc", "27_estuche_kz"],
-      desc: "KZ EDX Lite + Adaptador USB-C + Estuche Rígido KZ (a S/ 10 promo). ¡Para empezar con audio real sin gastar de más!"
-    },
-    {
-      title: "Pack Calidad-Precio",
-      badge: "EL MÁS PEDIDO EN CUSCO",
-      accent: "#00E5FF",
-      timed: false,
-      ids: ["03_kz_edx_pro", "26_adaptador_usbc", "27_estuche_kz"],
-      desc: "KZ EDX Pro + Adaptador USB-C 3.5mm + Estuche Rígido KZ (a S/ 10 promo). Potencia y bajos definidos al toque."
-    },
-    {
-      title: "Pack Rankeadas FPS",
-      badge: "MODO COMPETITIVO",
-      accent: "#FF0099",
-      timed: true,
-      ids: ["29_kz_axas", "26_adaptador_usbc", "27_estuche_kz"],
-      desc: "KZ AXAS + Adaptador USB-C + Estuche Rígido KZ (a S/ 10 promo). Escucha cada paso con ventaja en Warzone o Valorant."
-    },
-    {
-      title: "Pack Para Gente Fina",
-      badge: "AUDIÓFILO PREMIUM",
-      accent: "#F5FF75",
-      timed: true,
-      ids: ["28_kz_castor_pro_2", "24_cable_kz_silver", "27_estuche_kz"],
-      desc: "KZ Castor Pro 2 Planar + Cable Plateado KZ + Estuche Rígido KZ (a S/ 10 promo). Calidad de estudio al máximo nivel."
-    }
-  ];
-
-  grid.innerHTML = packs
+  grid.innerHTML = READY_PACKS
     .map((pk, idx) => {
       const prods = pk.ids.map((id) => PRODUCTS.find((x) => x.id === id)).filter(Boolean);
       const regularSum = prods.reduce((s, p) => s + p.price, 0);
-      const packTotal = prods.reduce((s, p) => s + (p.id === "27_estuche_kz" ? 10 : p.price), 0);
+      const withCasePromo = prods.reduce((s, p) => s + (p.id === "27_estuche_kz" ? 10 : p.price), 0);
+      const packTotal = Math.max(0, withCasePromo - pk.extraDiscount);
+      const totalSavings = regularSum - packTotal;
       return `
         <div class="pack-card">
           <div>
             <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
               <span style="font-size:10px; font-weight:800; color:${pk.accent}; letter-spacing:0.08em;">${pk.badge}</span>
-              <span style="font-size:11px; font-weight:700; color:var(--emerald);">Ahorra ${money(regularSum - packTotal)}</span>
+              <span style="font-size:11px; font-weight:700; color:var(--emerald);">Ahorra ${money(totalSavings)}</span>
             </div>
-            ${pk.timed ? `<div class="combo-countdown" style="margin-top:6px;">⏱ Cierra en <span class="pack-timer-val">03:59:59</span></div>` : ""}
+            <div class="combo-countdown" style="margin-top:6px;">⏱ Precio combo vence en <span class="pack-timer-val" data-cycle="${pk.cycleMin}" data-offset="${pk.offsetMin}">01:59:59</span></div>
             <div class="pack-thumbs">
               ${prods.map((p) => `<img src="${p.cutout}" width="${p.cutoutW}" height="${p.cutoutH}" alt="${escapeHtml(p.name)}" class="pack-thumb" />`).join("")}
             </div>
@@ -808,27 +954,29 @@ function renderReadyPacks() {
     })
     .join("");
 
-  // Live 4-hour rolling combo window timer
-  const startComboClock = () => {
-    const windowMs = 4 * 3600 * 1000;
+  // Individual rolling countdown clocks for each combo (resets cleanly when cycle expires)
+  if (!renderReadyPacks._clockStarted) {
+    renderReadyPacks._clockStarted = true;
     const tick = () => {
-      const rem = Math.max(1000, windowMs - (Date.now() % windowMs));
-      const sec = Math.floor(rem / 1000);
-      const h = String(Math.floor(sec / 3600)).padStart(2, "0");
-      const m = String(Math.floor((sec % 3600) / 60)).padStart(2, "0");
-      const s = String(sec % 60).padStart(2, "0");
+      const nowMs = Date.now();
       $$(".pack-timer-val").forEach((el) => {
+        const cycleMs = Math.max(15, Number(el.dataset.cycle || 180)) * 60 * 1000;
+        const offsetMs = Number(el.dataset.offset || 0) * 60 * 1000;
+        const rem = Math.max(1000, cycleMs - ((nowMs + offsetMs) % cycleMs));
+        const sec = Math.floor(rem / 1000);
+        const h = String(Math.floor(sec / 3600)).padStart(2, "0");
+        const m = String(Math.floor((sec % 3600) / 60)).padStart(2, "0");
+        const s = String(sec % 60).padStart(2, "0");
         el.textContent = `${h}:${m}:${s}`;
       });
     };
     tick();
     setInterval(tick, 1000);
-  };
-  startComboClock();
+  }
 
   $$("[data-add-pack]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      const pk = packs[Number(btn.dataset.addPack)];
+      const pk = READY_PACKS[Number(btn.dataset.addPack)];
       if (addPackAtomic(pk.ids)) openOverlay($("#cartDrawer"), "#closeCartBtn");
     });
   });
@@ -869,11 +1017,24 @@ function initPackBuilder() {
     return ids;
   };
 
-  const recalc = () => {
+  const calcBuilderTotals = () => {
     const items = getPackIds().map((id) => PRODUCTS.find((p) => p.id === id)).filter(Boolean);
-    const total = items.reduce((s, p) => s + (p.id === "27_estuche_kz" ? 10 : p.price), 0);
+    const regularSum = items.reduce((s, p) => s + p.price, 0);
+    const withCase = items.reduce((s, p) => s + (p.id === "27_estuche_kz" ? 10 : p.price), 0);
+    const hasUpgrade = Boolean(upgSel.value);
+    const hasCase = Boolean(caseCheck.checked);
+    const comboExtra = hasUpgrade && hasCase ? 8 : hasUpgrade || hasCase ? 5 : 0;
+    const total = Math.max(0, withCase - comboExtra);
+    return { items, regularSum, comboExtra, total, totalSavings: regularSum - total };
+  };
+
+  const recalc = () => {
+    const { items, total, totalSavings, comboExtra } = calcBuilderTotals();
     $("#builderTotalPrice").textContent = money(total);
-    $("#builderSavingsTag").textContent = caseCheck.checked ? "Estuche promo S/ 10.00 (-S/ 2)" : "";
+    $("#builderSavingsTag").textContent =
+      totalSavings > 0
+        ? `🔥 Ahorras ${money(totalSavings)} (Combo -${money(comboExtra)}${caseCheck.checked ? " + Estuche S/ 10" : ""})`
+        : "";
     $("#builderPreviewThumbs").innerHTML = items
       .map((p) => `<img src="${p.cutout}" width="${p.cutoutW}" height="${p.cutoutH}" alt="${escapeHtml(p.name)}" style="width:36px; height:36px; object-fit:contain; border-radius:8px; background:#060817; padding:3px;" />`)
       .join("");
@@ -890,8 +1051,9 @@ function initPackBuilder() {
   });
 
   $("#builderWhatsappBtn")?.addEventListener("click", () => {
-    const items = recalc();
-    const total = items.reduce((s, p) => s + (p.id === "27_estuche_kz" ? 10 : p.price), 0);
+    const { items, comboExtra, total } = calcBuilderTotals();
+    const vipDiscount = activePromoCode && isValidVipCode(activePromoCode) ? Math.min(VIP_DISCOUNT_AMOUNT, total) : 0;
+    const finalTotal = Math.max(0, total - vipDiscount);
     const cliente = clientName || "Cliente Web";
     sendN8nEvent({
       tipo: "nuevo_pedido",
@@ -899,15 +1061,21 @@ function initPackBuilder() {
       cliente,
       telefono: "Por WhatsApp",
       items: items.map((p) => ({ name: p.name, price: p.id === "27_estuche_kz" ? 10 : p.price, qty: 1 })),
-      subtotal: total,
+      subtotal: total + comboExtra,
+      comboDiscount: comboExtra,
+      vipCode: vipDiscount > 0 ? activePromoCode : null,
+      vipDiscount,
       deliveryFee: DELIVERY_CUSCO_FEE,
       deliveryPoint: "Pack Personalizado Web",
       paymentMethod: "Por coordinar en WhatsApp",
-      total: total + DELIVERY_CUSCO_FEE,
+      total: finalTotal + DELIVERY_CUSCO_FEE,
       timestamp: new Date().toISOString()
     });
     const listText = items.map((p) => `• 1x ${p.name} (${money(p.id === "27_estuche_kz" ? 10 : p.price)})`).join("\n");
-    const msg = `🎛️ *¡Hola Vayotech! Armé este Pack Personalizado en la tienda web:*\n\n${listText}\n\n💰 *Total Pack:* ${money(total)}\n👤 *Cliente:* ${cliente}\n\n¿Me confirmas disponibilidad para coordinar hoy?`;
+    const extraLines = [];
+    if (comboExtra > 0) extraLines.push(`🔥 *Descuento Combo:* -${money(comboExtra)}`);
+    if (vipDiscount > 0) extraLines.push(`🎟️ *Código VIP (${activePromoCode}):* -${money(vipDiscount)}`);
+    const msg = `🎛️ *¡Hola Vayotech! Armé este Pack Personalizado en la tienda web:*\n\n${listText}\n\n${extraLines.length ? extraLines.join("\n") + "\n" : ""}💰 *Total Pack:* ${money(finalTotal)}\n👤 *Cliente:* ${cliente}\n\n¿Me confirmas disponibilidad para coordinar hoy?`;
     window.open(`https://wa.me/${WHATSAPP_MAIN}?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
   });
 }
@@ -1084,11 +1252,400 @@ function handleChatQuery(rawText) {
 }
 
 /* ===========================
+   VIP CODES, PUBLIC REVIEWS & DEVELOPER CONSOLE
+   =========================== */
+function updateVipUiBadges() {
+  const chip = $("#greetingChipLabel");
+  if (chip) {
+    if (clientName && activePromoCode) chip.textContent = `Hola, ${clientName} · 🎟️ -S/ 15`;
+    else if (clientName) chip.textContent = `Hola, ${clientName}`;
+    else if (activePromoCode) chip.textContent = `🎟️ Código VIP -S/ 15`;
+    else chip.textContent = "Mi Perfil / Código VIP";
+  }
+  const cartVipLabel = $("#cartVipBtnLabel");
+  if (cartVipLabel) {
+    cartVipLabel.textContent = activePromoCode
+      ? `Código VIP activo: ${activePromoCode} (-S/ 15) · Cambiar`
+      : "¿Tienes un código de descuento de S/ 15?";
+  }
+}
+
+function openUserProfileModal() {
+  if ($("#clientNameInput")) $("#clientNameInput").value = clientName;
+  if ($("#clientPromoCodeInput")) $("#clientPromoCodeInput").value = activePromoCode;
+  const fb = $("#promoCodeFeedback");
+  if (fb) {
+    if (activePromoCode && isValidVipCode(activePromoCode)) {
+      fb.className = "promo-feedback is-ok";
+      fb.textContent = `✓ Código VIP activo: -${money(VIP_DISCOUNT_AMOUNT)} aplicado a tu carrito.`;
+    } else {
+      fb.className = "promo-feedback";
+      fb.textContent = "";
+    }
+  }
+  openOverlay($("#nameModalBackdrop"), "#clientNameInput");
+}
+
+function readLocalReviews() {
+  try {
+    const raw = JSON.parse(localStorage.getItem("vt_public_reviews_v1") || "[]");
+    return Array.isArray(raw) ? raw : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveLocalReviews(list) {
+  localStorage.setItem("vt_public_reviews_v1", JSON.stringify(list));
+}
+
+function formatReviewDate(iso) {
+  try {
+    const d = new Date(iso);
+    return d.toLocaleDateString("es-PE", { day: "2-digit", month: "short", year: "numeric" });
+  } catch {
+    return "Hoy";
+  }
+}
+
+async function syncReviewsFromCloud() {
+  const dbUrl = getCloudDbUrl();
+  if (!dbUrl) return;
+  try {
+    const res = await fetch(`${dbUrl}/reviews.json`);
+    if (!res.ok) return;
+    const data = await res.json();
+    if (!data || typeof data !== "object") return;
+    const mergedMap = new Map();
+    for (const r of publicReviews) mergedMap.set(r.id, r);
+    for (const [id, r] of Object.entries(data)) {
+      if (r && r.text) mergedMap.set(id, { ...r, id });
+    }
+    publicReviews = Array.from(mergedMap.values()).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    saveLocalReviews(publicReviews);
+    renderPublicReviews();
+    if (devUnlocked) renderDevCommentsManager();
+  } catch {}
+}
+
+async function pushReviewToCloud(reviewObj) {
+  const dbUrl = getCloudDbUrl();
+  if (!dbUrl || !reviewObj?.id) return;
+  try {
+    await fetch(`${dbUrl}/reviews/${encodeURIComponent(reviewObj.id)}.json`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(reviewObj)
+    });
+  } catch {}
+}
+
+function renderPublicReviews() {
+  const listEl = $("#publicReviewsList");
+  const badgeEl = $("#publicReviewsCountBadge");
+  if (badgeEl) {
+    badgeEl.textContent = `${publicReviews.length} ${publicReviews.length === 1 ? "comentario" : "comentarios"}`;
+  }
+  if ($("#devTabCommentsCount")) $("#devTabCommentsCount").textContent = publicReviews.length;
+  if ($("#devCommentsTotalKpi")) $("#devCommentsTotalKpi").textContent = publicReviews.length;
+  if ($("#devPendingRepliesKpi")) {
+    const pending = publicReviews.filter((r) => !r.reply || !r.reply.text).length;
+    $("#devPendingRepliesKpi").textContent = `${pending} sin responder`;
+  }
+  if (!listEl) return;
+
+  if (!publicReviews.length) {
+    listEl.innerHTML = `<div class="reviews-empty">Aún no hay comentarios publicados. ¡Sé el primero en compartir tu opinión real sobre VAYOTECH!</div>`;
+    return;
+  }
+
+  listEl.innerHTML = publicReviews
+    .map((r) => {
+      const starsCount = Math.min(5, Math.max(1, Number(r.rating) || 5));
+      const stars = "⭐".repeat(starsCount);
+      const replyHtml =
+        r.reply && r.reply.text
+          ? `
+            <div class="review-reply-box">
+              <div class="review-reply-head">
+                <span>✓ Respuesta oficial · VAYOTECH IMPORT</span>
+                <span>${formatReviewDate(r.reply.date)}</span>
+              </div>
+              <p class="review-reply-text">${escapeHtml(r.reply.text)}</p>
+            </div>
+          `
+          : "";
+      return `
+        <article class="review-card">
+          <div class="review-card-head">
+            <div>
+              <div class="review-author">${escapeHtml(r.author)}</div>
+              <div class="review-meta">📍 ${escapeHtml(r.city || "Cusco")} · ${formatReviewDate(r.date)}</div>
+            </div>
+            <div class="review-stars" aria-label="${starsCount} de 5 estrellas">${stars}</div>
+          </div>
+          <p class="review-body">${escapeHtml(r.text)}</p>
+          ${replyHtml}
+        </article>
+      `;
+    })
+    .join("");
+}
+
+function readPresenceLocal() {
+  try {
+    const raw = JSON.parse(localStorage.getItem("vt_presence_tabs_v1") || "{}");
+    const now = Date.now();
+    const fresh = {};
+    for (const [id, info] of Object.entries(raw)) {
+      if (info && now - Number(info.ts || 0) < 35000) fresh[id] = info;
+    }
+    return fresh;
+  } catch {
+    return {};
+  }
+}
+
+function updatePresenceUI() {
+  const sessions = Object.values(activeSessionsMap);
+  const count = Math.max(1, sessions.length);
+  if ($("#devOnlineNumber")) $("#devOnlineNumber").textContent = count;
+  if ($("#devTabOnlineCount")) $("#devTabOnlineCount").textContent = count;
+  if ($("#devSyncModeLabel")) {
+    const dbUrl = getCloudDbUrl();
+    $("#devSyncModeLabel").textContent = dbUrl
+      ? "Modo: ☁️ Nube Firebase en Tiempo Real (Multi-dispositivo)"
+      : "Modo: 🟢 Local / Pestañas activas (conecta Firebase abajo para ver otros dispositivos)";
+  }
+  const listEl = $("#devActiveSessionsList");
+  if (listEl) {
+    const now = Date.now();
+    listEl.innerHTML = sessions
+      .sort((a, b) => (b.ts || 0) - (a.ts || 0))
+      .map((s) => {
+        const ago = Math.max(0, Math.round((now - (s.ts || now)) / 1000));
+        const isSelf = s.id === SESSION_ID;
+        return `
+          <div class="dev-session-row">
+            <span><strong>${isSelf ? "Tú (esta sesión)" : escapeHtml(s.name || "Visitante")}</strong> · <span style="color:var(--text-muted);">${escapeHtml(s.device || "Web")}</span></span>
+            <span style="color:var(--emerald);">● ${ago <= 3 ? "ahora" : `hace ${ago}s`}</span>
+          </div>
+        `;
+      })
+      .join("");
+  }
+}
+
+function initPresenceTracker() {
+  const deviceLabel = /Mobi|Android|iPhone/i.test(navigator.userAgent) ? "Móvil" : "Escritorio";
+
+  const beatLocal = () => {
+    const map = readPresenceLocal();
+    map[SESSION_ID] = {
+      id: SESSION_ID,
+      name: clientName || "Visitante",
+      device: deviceLabel,
+      ts: Date.now()
+    };
+    localStorage.setItem("vt_presence_tabs_v1", JSON.stringify(map));
+    if (!getCloudDbUrl()) {
+      activeSessionsMap = map;
+      updatePresenceUI();
+    }
+    if (presenceChannel) {
+      try {
+        presenceChannel.postMessage({ type: "ping", session: map[SESSION_ID] });
+      } catch {}
+    }
+  };
+
+  const beatCloud = async () => {
+    const dbUrl = getCloudDbUrl();
+    if (!dbUrl) return;
+    const payload = {
+      id: SESSION_ID,
+      name: clientName || "Visitante",
+      device: deviceLabel,
+      ts: Date.now()
+    };
+    try {
+      await fetch(`${dbUrl}/presence/${encodeURIComponent(SESSION_ID)}.json`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const res = await fetch(`${dbUrl}/presence.json`);
+      if (res.ok) {
+        const data = await res.json();
+        const now = Date.now();
+        const fresh = {};
+        if (data && typeof data === "object") {
+          for (const [k, v] of Object.entries(data)) {
+            if (v && now - Number(v.ts || 0) < 45000) fresh[k] = v;
+          }
+        }
+        fresh[SESSION_ID] = payload;
+        activeSessionsMap = fresh;
+        updatePresenceUI();
+      }
+    } catch {}
+  };
+
+  if ("BroadcastChannel" in window) {
+    try {
+      presenceChannel = new BroadcastChannel("vayotech_live_v1");
+      presenceChannel.onmessage = (ev) => {
+        if (ev.data?.type === "ping" && ev.data.session) {
+          activeSessionsMap[ev.data.session.id] = ev.data.session;
+          updatePresenceUI();
+        } else if (ev.data?.type === "reviews_updated") {
+          publicReviews = readLocalReviews();
+          renderPublicReviews();
+          if (devUnlocked) renderDevCommentsManager();
+        }
+      };
+    } catch {}
+  }
+
+  window.addEventListener("storage", (e) => {
+    if (e.key === "vt_presence_tabs_v1" && !getCloudDbUrl()) {
+      activeSessionsMap = readPresenceLocal();
+      updatePresenceUI();
+    } else if (e.key === "vt_public_reviews_v1") {
+      publicReviews = readLocalReviews();
+      renderPublicReviews();
+      if (devUnlocked) renderDevCommentsManager();
+    }
+  });
+
+  window.addEventListener("beforeunload", () => {
+    const map = readPresenceLocal();
+    delete map[SESSION_ID];
+    localStorage.setItem("vt_presence_tabs_v1", JSON.stringify(map));
+    const dbUrl = getCloudDbUrl();
+    if (dbUrl) {
+      fetch(`${dbUrl}/presence/${encodeURIComponent(SESSION_ID)}.json`, {
+        method: "DELETE",
+        keepalive: true
+      }).catch(() => {});
+    }
+  });
+
+  beatLocal();
+  beatCloud();
+  setInterval(beatLocal, 5000);
+  setInterval(() => {
+    beatCloud();
+    syncReviewsFromCloud();
+  }, 12000);
+}
+
+function renderDevCommentsManager() {
+  const container = $("#devCommentsManagerList");
+  if (!container) return;
+
+  if (!publicReviews.length) {
+    container.innerHTML = `<div class="reviews-empty">Todavía no hay comentarios de clientes. Cuando alguien comente, aparecerá aquí para que puedas responderle.</div>`;
+    return;
+  }
+
+  container.innerHTML = publicReviews
+    .map((r) => {
+      const stars = "⭐".repeat(Math.min(5, Math.max(1, Number(r.rating) || 5)));
+      const existingReply = r.reply?.text || "";
+      return `
+        <div class="dev-comment-item">
+          <div class="review-card-head">
+            <div>
+              <strong style="color:#fff;">${escapeHtml(r.author)}</strong>
+              <span class="review-meta"> · 📍 ${escapeHtml(r.city || "Cusco")} · ${formatReviewDate(r.date)}</span>
+            </div>
+            <span class="review-stars">${stars}</span>
+          </div>
+          <p class="review-body">${escapeHtml(r.text)}</p>
+          <form class="dev-reply-form" data-reply-id="${escapeHtml(r.id)}">
+            <input type="text" maxlength="400" class="cyber-input" style="flex:1; min-width:200px; height:38px;" value="${escapeHtml(existingReply)}" placeholder="Escribe tu respuesta oficial como VAYOTECH..." />
+            <button type="submit" class="btn-add-stock" style="height:38px; padding:0 14px;">${existingReply ? "Actualizar respuesta" : "Responder"}</button>
+          </form>
+        </div>
+      `;
+    })
+    .join("");
+}
+
+function readCouponNotes() {
+  try {
+    return JSON.parse(localStorage.getItem("vt_coupon_notes_v1") || "{}");
+  } catch {
+    return {};
+  }
+}
+
+function renderDevCoupons() {
+  const grid = $("#devCouponsList");
+  if (!grid) return;
+  const codes = decodeVipCodes(devSessionKey);
+  const notes = readCouponNotes();
+
+  if (!codes.length) {
+    grid.innerHTML = `<div class="reviews-empty">Vuelve a iniciar sesión para desencriptar tus 10 códigos VIP.</div>`;
+    return;
+  }
+
+  grid.innerHTML = codes
+    .map((code, i) => {
+      const isSent = Boolean(notes[code]);
+      const waText = encodeURIComponent(
+        `🎟️ ¡Hola! Te regalo un código VIP exclusivo de VAYOTECH IMPORT CUSCO de S/ 15.00 de descuento: *${code}*\n\nÚsalo en https://72008081-pixel.github.io/vayotech-tienda-ventas/ abriendo "Mi Perfil / Código VIP" arriba en la página.`
+      );
+      return `
+        <div class="dev-coupon-card ${isSent ? "is-sent" : ""}">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+            <span style="font-size:10px; font-weight:700; color:var(--cyan);">CUPÓN #${i + 1} · -S/ 15.00</span>
+            <span style="font-size:10px; font-weight:700; color:${isSent ? "var(--emerald)" : "var(--yellow)"};">${isSent ? "✓ Entregado" : "● Disponible"}</span>
+          </div>
+          <div class="dev-coupon-code">${escapeHtml(code)}</div>
+          <div style="display:flex; flex-wrap:wrap; gap:6px;">
+            <button type="button" data-copy-code="${escapeHtml(code)}" class="btn-mini" style="height:30px;">📋 Copiar</button>
+            <a href="https://wa.me/?text=${waText}" target="_blank" rel="noopener" class="btn-mini" style="height:30px; border-color:rgba(0,255,136,0.45); color:var(--emerald);">💬 Enviar WA</a>
+            <button type="button" data-toggle-code="${escapeHtml(code)}" class="btn-mini" style="height:30px;">${isSent ? "Marcar libre" : "Marcar enviado"}</button>
+          </div>
+        </div>
+      `;
+    })
+    .join("");
+}
+
+function openDevPortal() {
+  if (devUnlocked && devSessionKey) {
+    if ($("#devCloudUrlInput")) $("#devCloudUrlInput").value = getCloudDbUrl();
+    updatePresenceUI();
+    renderDevCommentsManager();
+    renderDevCoupons();
+    openOverlay($("#devPanelBackdrop"), "#closeDevPanelBtn");
+  } else {
+    if ($("#devPasswordInput")) $("#devPasswordInput").value = "";
+    if ($("#devAuthError")) $("#devAuthError").style.display = "none";
+    openOverlay($("#devAuthBackdrop"), "#devPasswordInput");
+  }
+}
+
+/* ===========================
    BOOT & EVENT WIRING
    =========================== */
 document.addEventListener("DOMContentLoaded", async () => {
   await loadCatalog();
   cart = readCart();
+
+  const savedPromo = normalizePromoCode(localStorage.getItem("vt_promo_code") || "");
+  if (savedPromo && isValidVipCode(savedPromo)) {
+    activePromoCode = savedPromo;
+  } else if (savedPromo) {
+    localStorage.removeItem("vt_promo_code");
+  }
+
+  publicReviews = readLocalReviews();
+  if (devUnlocked) $("#devPortalBtn")?.classList.add("is-unlocked");
 
   if (CATALOG?.meta) {
     $("#tickerStockText").textContent = `${CATALOG.meta.totalUnits} UNIDADES EN STOCK CUSCO · ${CATALOG.meta.inStockModels} MODELOS ENTREGA HOY`;
@@ -1100,7 +1657,10 @@ document.addEventListener("DOMContentLoaded", async () => {
     $("#badgeTabPreorder").textContent = CATALOG.meta.preorderModels;
   }
 
-  if (clientName) $("#greetingChipLabel").textContent = `Hola, ${clientName}`;
+  updateVipUiBadges();
+  renderPublicReviews();
+  initPresenceTracker();
+  syncReviewsFromCloud();
 
   updateHeroStage(0);
   heroTimer = setInterval(() => updateHeroStage(heroIndex + 1), 5000);
@@ -1309,37 +1869,242 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
   });
 
-  $("#openNameChipBtn")?.addEventListener("click", () => openOverlay($("#nameModalBackdrop"), "#clientNameInput"));
+  $("#openNameChipBtn")?.addEventListener("click", openUserProfileModal);
+  $("#cartOpenVipBtn")?.addEventListener("click", () => {
+    closeAllOverlays();
+    openUserProfileModal();
+  });
+
+  $("#clientPromoCodeInput")?.addEventListener("input", (e) => {
+    const raw = normalizePromoCode(e.target.value);
+    const fb = $("#promoCodeFeedback");
+    if (!fb) return;
+    if (!raw) {
+      fb.className = "promo-feedback";
+      fb.textContent = "";
+    } else if (isValidVipCode(raw)) {
+      fb.className = "promo-feedback is-ok";
+      fb.textContent = `✓ ¡Código VIP válido! Descuento de -${money(VIP_DISCOUNT_AMOUNT)} listo para aplicar.`;
+    } else {
+      fb.className = "promo-feedback is-error";
+      fb.textContent = "✕ Código no reconocido. Verifica mayúsculas y guiones.";
+    }
+  });
+
   $("#nameForm")?.addEventListener("submit", (e) => {
     e.preventDefault();
     clientName = ($("#clientNameInput")?.value || "").trim().slice(0, 60);
+    const rawCode = normalizePromoCode($("#clientPromoCodeInput")?.value || "");
+    const fb = $("#promoCodeFeedback");
+
+    if (rawCode && !isValidVipCode(rawCode)) {
+      if (fb) {
+        fb.className = "promo-feedback is-error";
+        fb.textContent = "✕ Ese código de descuento no es válido. Déjalo vacío o ingresa uno válido.";
+      }
+      return;
+    }
+
     localStorage.setItem("vt_client_name", clientName);
-    if (clientName) $("#greetingChipLabel").textContent = `Hola, ${clientName}`;
+    if (rawCode && isValidVipCode(rawCode)) {
+      activePromoCode = rawCode;
+      localStorage.setItem("vt_promo_code", rawCode);
+    } else if (!rawCode) {
+      activePromoCode = "";
+      localStorage.removeItem("vt_promo_code");
+    }
+
+    updateVipUiBadges();
+    renderCart();
     closeAllOverlays();
-    showToast(`¡Listo, ${clientName || "cliente"}!`);
+    showToast(
+      activePromoCode
+        ? `¡Listo, ${clientName || "cliente"}! Código VIP -S/ 15 aplicado.`
+        : `¡Listo, ${clientName || "cliente"}!`
+    );
   });
 
-  $("#openReviewBtn")?.addEventListener("click", () => openOverlay($("#reviewModalBackdrop"), "#reviewAuthorInput"));
-  $("#reviewForm")?.addEventListener("submit", (e) => {
+  $("#openReviewBtn")?.addEventListener("click", () => {
+    if ($("#reviewAuthorInput") && clientName && !$("#reviewAuthorInput").value) {
+      $("#reviewAuthorInput").value = clientName;
+    }
+    openOverlay($("#reviewModalBackdrop"), "#reviewAuthorInput");
+  });
+
+  $("#reviewForm")?.addEventListener("submit", async (e) => {
     e.preventDefault();
     const author = $("#reviewAuthorInput").value.trim().slice(0, 60);
     const city = $("#reviewCityInput").value.trim().slice(0, 60);
+    const rating = Math.min(5, Math.max(1, Number($("#reviewRatingSelect")?.value) || 5));
     const text = $("#reviewTextInput").value.trim().slice(0, 400);
     if (!author || !text) return;
+
+    const newReview = {
+      id: `rev_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      author,
+      city: city || "Cusco",
+      rating,
+      text,
+      date: new Date().toISOString(),
+      createdAt: Date.now(),
+      reply: null
+    };
+
+    publicReviews.unshift(newReview);
+    saveLocalReviews(publicReviews);
+    renderPublicReviews();
+    if (devUnlocked) renderDevCommentsManager();
+    if (presenceChannel) {
+      try {
+        presenceChannel.postMessage({ type: "reviews_updated" });
+      } catch {}
+    }
+    pushReviewToCloud(newReview);
+
     sendN8nEvent({
       tipo: "consulta_chatbot",
       idEvento: `OPINION-${Date.now()}`,
       cliente: author,
-      preguntaCliente: `OPINIÓN PARA REVISIÓN\nZona: ${city || "Cusco"}\n${text}`,
-      timestamp: new Date().toISOString()
+      preguntaCliente: `COMENTARIO PÚBLICO (${rating}/5)\nZona: ${city || "Cusco"}\n${text}`,
+      timestamp: newReview.date
     });
+
     e.target.reset();
     closeAllOverlays();
-    showToast("¡Gracias! Tu opinión fue enviada para revisión.");
+    showToast("✓ ¡Gracias! Tu comentario ya es visible para todos.");
+  });
+
+  // Developer Portal (Neon Person Icon -> Password -> Console)
+  $("#devPortalBtn")?.addEventListener("click", openDevPortal);
+
+  $("#devAuthForm")?.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const pwd = ($("#devPasswordInput")?.value || "").trim();
+    const errEl = $("#devAuthError");
+    if (fastHash(pwd) !== DEV_PASS_HASH) {
+      if (errEl) {
+        errEl.style.display = "block";
+        errEl.textContent = "✕ Contraseña incorrecta. Acceso denegado.";
+      }
+      return;
+    }
+    devUnlocked = true;
+    devSessionKey = pwd;
+    sessionStorage.setItem("vt_dev_unlocked", "1");
+    sessionStorage.setItem("vt_dev_k", pwd);
+    $("#devPortalBtn")?.classList.add("is-unlocked");
+    closeAllOverlays();
+    openDevPortal();
+    showToast("🔓 Panel de Desarrollador desbloqueado");
+  });
+
+  $("#devLogoutBtn")?.addEventListener("click", () => {
+    devUnlocked = false;
+    devSessionKey = "";
+    sessionStorage.removeItem("vt_dev_unlocked");
+    sessionStorage.removeItem("vt_dev_k");
+    $("#devPortalBtn")?.classList.remove("is-unlocked");
+    closeAllOverlays();
+    showToast("🔒 Sesión de desarrollador cerrada");
+  });
+
+  $$(".dev-tab").forEach((tabBtn) => {
+    tabBtn.addEventListener("click", () => {
+      const target = tabBtn.dataset.devTab;
+      $$(".dev-tab").forEach((b) => b.classList.toggle("active", b === tabBtn));
+      $("#devTabOnline")?.classList.toggle("is-active", target === "online");
+      $("#devTabComments")?.classList.toggle("is-active", target === "comments");
+      $("#devTabCoupons")?.classList.toggle("is-active", target === "coupons");
+      if (target === "comments") renderDevCommentsManager();
+      if (target === "coupons") renderDevCoupons();
+    });
+  });
+
+  $("#devCommentsManagerList")?.addEventListener("submit", async (e) => {
+    const form = e.target.closest("[data-reply-id]");
+    if (!form) return;
+    e.preventDefault();
+    const id = form.dataset.replyId;
+    const replyText = (form.querySelector("input")?.value || "").trim().slice(0, 400);
+    const rev = publicReviews.find((r) => r.id === id);
+    if (!rev) return;
+
+    rev.reply = replyText ? { text: replyText, date: new Date().toISOString() } : null;
+    saveLocalReviews(publicReviews);
+    renderPublicReviews();
+    renderDevCommentsManager();
+    if (presenceChannel) {
+      try {
+        presenceChannel.postMessage({ type: "reviews_updated" });
+      } catch {}
+    }
+    pushReviewToCloud(rev);
+    showToast(replyText ? "✓ Respuesta publicada en la tienda" : "Respuesta eliminada");
+  });
+
+  $("#devCouponsList")?.addEventListener("click", async (e) => {
+    const copyBtn = e.target.closest("[data-copy-code]");
+    if (copyBtn) {
+      const code = copyBtn.dataset.copyCode;
+      try {
+        await navigator.clipboard.writeText(code);
+        showToast(`📋 Código copiado: ${code}`);
+      } catch {
+        showToast(code);
+      }
+      return;
+    }
+    const toggleBtn = e.target.closest("[data-toggle-code]");
+    if (toggleBtn) {
+      const code = toggleBtn.dataset.toggleCode;
+      const notes = readCouponNotes();
+      if (notes[code]) delete notes[code];
+      else notes[code] = new Date().toISOString();
+      localStorage.setItem("vt_coupon_notes_v1", JSON.stringify(notes));
+      renderDevCoupons();
+    }
+  });
+
+  $("#devSaveCloudBtn")?.addEventListener("click", async () => {
+    const url = ($("#devCloudUrlInput")?.value || "").trim().replace(/\/+$/, "");
+    const statusEl = $("#devCloudStatus");
+    if (!url || !/^https:\/\/.+\.(firebaseio\.com|firebasedatabase\.app)$/i.test(url)) {
+      if (statusEl) {
+        statusEl.className = "promo-feedback is-error";
+        statusEl.textContent = "✕ Ingresa una URL válida de Firebase Realtime Database (https://...firebaseio.com o ...firebasedatabase.app).";
+      }
+      return;
+    }
+    localStorage.setItem("vt_cloud_db_url", url);
+    if (statusEl) {
+      statusEl.className = "promo-feedback is-ok";
+      statusEl.textContent = "✓ Nube conectada. Sincronizando presencia y comentarios...";
+    }
+    await syncReviewsFromCloud();
+    updatePresenceUI();
+    showToast("☁️ Sincronización en la nube activada");
+  });
+
+  $("#devClearCloudBtn")?.addEventListener("click", () => {
+    localStorage.removeItem("vt_cloud_db_url");
+    if ($("#devCloudUrlInput")) $("#devCloudUrlInput").value = "";
+    if ($("#devCloudStatus")) {
+      $("#devCloudStatus").className = "promo-feedback";
+      $("#devCloudStatus").textContent = "Modo local restablecido.";
+    }
+    updatePresenceUI();
   });
 
   // Close buttons + backdrop click + Focus Trap + Escape
-  ["#closeDetailModalBtn", "#closeCompareModalBtn", "#closeChatModalBtn", "#closeNameModalBtn", "#closeReviewModalBtn"].forEach((sel) => {
+  [
+    "#closeDetailModalBtn",
+    "#closeCompareModalBtn",
+    "#closeChatModalBtn",
+    "#closeNameModalBtn",
+    "#closeReviewModalBtn",
+    "#closeDevAuthBtn",
+    "#closeDevPanelBtn"
+  ].forEach((sel) => {
     $(sel)?.addEventListener("click", closeAllOverlays);
   });
   $$(".overlay-backdrop").forEach((bd) => {

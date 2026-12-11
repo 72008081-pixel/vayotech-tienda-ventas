@@ -126,7 +126,7 @@ a {
 .topbar-ticker {
   background: linear-gradient(90deg, #050b1c 0%, #14082b 50%, #050b1c 100%);
   border-bottom: 1px solid rgba(0, 229, 255, 0.25);
-  padding: 7px 12px;
+  padding: 7px 56px 7px 12px;
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -1765,10 +1765,394 @@ body.overlay-open .mobile-dock {
 @media (prefers-reduced-motion: reduce) {
   .pulse-dot,
   .hero-ring,
-  .hero-float {
+  .hero-float,
+  .dev-neon-fab {
     animation: none !important;
   }
   .cyber-card {
     transition: none !important;
   }
+}
+
+/* ===================================================
+   NEON DEVELOPER PORTAL FAB (ON TOP OF EVERYTHING)
+   =================================================== */
+.dev-neon-fab {
+  position: fixed;
+  top: 8px;
+  right: 12px;
+  z-index: 95;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #00f5ff;
+  background: radial-gradient(circle at 30% 30%, rgba(0, 229, 255, 0.28), rgba(6, 8, 23, 0.94));
+  border: 1.5px solid #00f5ff;
+  box-shadow:
+    0 0 12px rgba(0, 245, 255, 0.85),
+    0 0 26px rgba(255, 0, 153, 0.45),
+    inset 0 0 10px rgba(0, 245, 255, 0.35);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+  animation: neonPersonPulse 2.6s ease-in-out infinite;
+}
+
+.dev-neon-fab:hover {
+  transform: scale(1.1);
+  border-color: var(--magenta);
+  color: #ff66cc;
+  box-shadow:
+    0 0 16px rgba(255, 0, 153, 0.95),
+    0 0 32px rgba(0, 229, 255, 0.65);
+}
+
+.dev-neon-fab.is-unlocked {
+  border-color: var(--emerald);
+  color: var(--emerald);
+  box-shadow:
+    0 0 14px rgba(0, 255, 136, 0.9),
+    0 0 26px rgba(0, 229, 255, 0.5);
+}
+
+.dev-neon-dot {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--magenta);
+  box-shadow: 0 0 8px var(--magenta);
+}
+
+.dev-neon-fab.is-unlocked .dev-neon-dot {
+  background: var(--emerald);
+  box-shadow: 0 0 8px var(--emerald);
+}
+
+@keyframes neonPersonPulse {
+  0%, 100% {
+    box-shadow: 0 0 10px rgba(0, 245, 255, 0.8), 0 0 22px rgba(255, 0, 153, 0.35);
+  }
+  50% {
+    box-shadow: 0 0 18px rgba(0, 245, 255, 1), 0 0 32px rgba(255, 0, 153, 0.65);
+  }
+}
+
+/* ===================================================
+   PUBLIC REVIEWS WALL & DEVELOPER REPLIES
+   =================================================== */
+.reviews-count-pill {
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(0, 229, 255, 0.12);
+  border: 1px solid rgba(0, 229, 255, 0.35);
+  color: var(--cyan);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.reviews-wall {
+  margin-top: 16px;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+@media (min-width: 768px) {
+  .reviews-wall {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.review-card {
+  background: rgba(6, 8, 23, 0.86);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 14px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.review-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.review-author {
+  font-size: 14px;
+  font-weight: 700;
+  color: #fff;
+}
+
+.review-meta {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.review-stars {
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.review-body {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-sub);
+  line-height: 1.5;
+  word-break: break-word;
+}
+
+.review-reply-box {
+  margin-top: 4px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(0, 229, 255, 0.08);
+  border-left: 3px solid var(--cyan);
+  font-size: 12px;
+}
+
+.review-reply-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+  font-weight: 700;
+  color: var(--cyan);
+  font-size: 11px;
+}
+
+.review-reply-text {
+  margin: 0;
+  color: #e2e8f0;
+  line-height: 1.45;
+  word-break: break-word;
+}
+
+.reviews-empty {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 20px;
+  border-radius: 12px;
+  border: 1px dashed rgba(255, 255, 255, 0.14);
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+/* ===================================================
+   USER PROFILE / PROMO FEEDBACK & DEV PANEL
+   =================================================== */
+.field-lbl {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--cyan);
+  margin-bottom: 5px;
+}
+
+.promo-feedback {
+  font-size: 12px;
+  font-weight: 600;
+  margin-top: 5px;
+  min-height: 16px;
+}
+
+.promo-feedback.is-ok {
+  color: var(--emerald);
+}
+
+.promo-feedback.is-error {
+  color: #fb7185;
+}
+
+.dev-panel-card {
+  max-width: 920px;
+  border-color: rgba(0, 229, 255, 0.55);
+}
+
+.dev-panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.dev-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--border-dim);
+  padding-bottom: 12px;
+}
+
+.dev-tab {
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: var(--text-sub);
+  font-size: 12px;
+  font-weight: 700;
+  transition: all 0.2s;
+}
+
+.dev-tab.active,
+.dev-tab:hover {
+  background: rgba(0, 229, 255, 0.18);
+  border-color: var(--cyan);
+  color: #fff;
+}
+
+.dev-tab-pane {
+  display: none;
+}
+
+.dev-tab-pane.is-active {
+  display: block;
+}
+
+.dev-kpi-row {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+@media (min-width: 640px) {
+  .dev-kpi-row {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.dev-kpi-card {
+  background: rgba(11, 19, 43, 0.9);
+  border: 1px solid rgba(0, 229, 255, 0.3);
+  border-radius: 14px;
+  padding: 14px 16px;
+}
+
+.dev-kpi-lbl {
+  display: block;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.dev-kpi-big {
+  font-family: var(--font-cond);
+  font-style: italic;
+  font-weight: 900;
+  font-size: 38px;
+  line-height: 1.1;
+  color: var(--emerald);
+  margin: 4px 0;
+  display: flex;
+  align-items: center;
+}
+
+.dev-kpi-sub {
+  font-size: 11px;
+  color: var(--text-sub);
+}
+
+.dev-box {
+  background: rgba(11, 19, 43, 0.72);
+  border: 1px solid var(--border-dim);
+  border-radius: 14px;
+  padding: 14px;
+}
+
+.dev-sessions-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  max-height: 180px;
+  overflow-y: auto;
+}
+
+.dev-session-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: rgba(6, 8, 23, 0.85);
+  border: 1px solid rgba(0, 255, 136, 0.22);
+}
+
+.dev-comments-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: 56vh;
+  overflow-y: auto;
+}
+
+.dev-comment-item {
+  background: rgba(11, 19, 43, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dev-reply-form {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.dev-coupons-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+  max-height: 56vh;
+  overflow-y: auto;
+}
+
+@media (min-width: 640px) {
+  .dev-coupons-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.dev-coupon-card {
+  background: rgba(11, 19, 43, 0.9);
+  border: 1px solid rgba(245, 255, 117, 0.35);
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dev-coupon-card.is-sent {
+  border-color: rgba(0, 255, 136, 0.45);
+  opacity: 0.88;
+}
+
+.dev-coupon-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--yellow);
 }
