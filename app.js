@@ -660,6 +660,183 @@ function initCyberCanvas() {
   loop();
 }
 
+function initHolidaySnow() {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const canvas = $("#snowCanvas");
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+
+  const isMobile = window.innerWidth < 768;
+  const flakeCount = isMobile ? 36 : 64;
+  const cols = isMobile ? 32 : 56;
+  const maxPile = isMobile ? 10 : 14;
+  const driftCols = new Float32Array(cols);
+  const landedDots = []; // Tiny melting snow specks on top edges of buttons
+  let btnTops = [];
+
+  const resize = () => {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  };
+  resize();
+  window.addEventListener("resize", resize);
+
+  const sampleButtons = () => {
+    const els = $$(".btn-cyber-primary, .btn-cyber-gold, .btn-add-stock, .btn-cart-nav, .btn-wa-nav");
+    const rects = [];
+    const vh = window.innerHeight;
+    for (let i = 0; i < els.length; i++) {
+      const r = els[i].getBoundingClientRect();
+      if (r.width > 24 && r.top > 48 && r.top < vh - 20 && r.bottom > 0) {
+        rects.push({ x1: r.left + 6, x2: r.right - 6, y: r.top });
+      }
+    }
+    btnTops = rects;
+  };
+  sampleButtons();
+  setInterval(sampleButtons, 700);
+  window.addEventListener("scroll", sampleButtons, { passive: true });
+
+  const makeFlake = (randomY = false) => ({
+    x: Math.random() * canvas.width,
+    y: randomY ? Math.random() * canvas.height : -6 - Math.random() * 24,
+    r: 0.9 + Math.random() * 1.6,
+    vy: 0.35 + Math.random() * 0.65,
+    vx: (Math.random() - 0.5) * 0.28,
+    phase: Math.random() * Math.PI * 2,
+    sway: 0.25 + Math.random() * 0.45,
+    alpha: 0.45 + Math.random() * 0.45,
+    star: Math.random() > 0.72
+  });
+
+  const flakes = Array.from({ length: flakeCount }, () => makeFlake(true));
+
+  let running = !document.hidden;
+  document.addEventListener("visibilitychange", () => {
+    running = !document.hidden;
+  });
+
+  let frame = 0;
+  const loop = () => {
+    requestAnimationFrame(loop);
+    if (!running) return;
+    frame++;
+
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    // 1. Falling tiny snowflakes
+    for (let i = 0; i < flakes.length; i++) {
+      const f = flakes[i];
+      f.y += f.vy;
+      f.x += f.vx + Math.sin(frame * 0.015 + f.phase) * f.sway * 0.35;
+
+      if (f.x < -8) f.x = w + 8;
+      if (f.x > w + 8) f.x = -8;
+
+      // Occasional tiny landing on top edge of a visible button
+      if (btnTops.length && landedDots.length < 36 && Math.random() < 0.08) {
+        for (let b = 0; b < btnTops.length; b++) {
+          const bt = btnTops[b];
+          if (f.x >= bt.x1 && f.x <= bt.x2 && Math.abs(f.y - bt.y) < 1.5) {
+            landedDots.push({ x: f.x, y: bt.y, r: f.r * 1.15, life: 1 });
+            flakes[i] = makeFlake(false);
+            break;
+          }
+        }
+      }
+
+      // Accumulate slightly on bottom edge and recycle
+      if (f.y >= h - 2) {
+        const ci = Math.min(cols - 1, Math.max(0, Math.floor((f.x / w) * cols)));
+        driftCols[ci] = Math.min(maxPile, driftCols[ci] + 0.55);
+        if (ci > 0) driftCols[ci - 1] = Math.min(maxPile, driftCols[ci - 1] + 0.25);
+        if (ci < cols - 1) driftCols[ci + 1] = Math.min(maxPile, driftCols[ci + 1] + 0.25);
+        flakes[i] = makeFlake(false);
+        continue;
+      }
+
+      ctx.save();
+      ctx.globalAlpha = f.alpha;
+      ctx.fillStyle = "#eef9ff";
+      ctx.strokeStyle = "#dff6ff";
+      if (f.star && f.r >= 1.6) {
+        ctx.lineWidth = 0.7;
+        const arm = f.r * 1.55;
+        ctx.beginPath();
+        for (let k = 0; k < 3; k++) {
+          const ang = (k * Math.PI) / 3 + frame * 0.004;
+          const dx = Math.cos(ang) * arm;
+          const dy = Math.sin(ang) * arm;
+          ctx.moveTo(f.x - dx, f.y - dy);
+          ctx.lineTo(f.x + dx, f.y + dy);
+        }
+        ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // 2. Tiny melting specks on top edges of buttons
+    for (let i = landedDots.length - 1; i >= 0; i--) {
+      const d = landedDots[i];
+      d.life -= 0.0065;
+      if (d.life <= 0) {
+        landedDots.splice(i, 1);
+        continue;
+      }
+      ctx.save();
+      ctx.globalAlpha = d.life * 0.75;
+      ctx.fillStyle = "#f2fbff";
+      ctx.beginPath();
+      ctx.ellipse(d.x, d.y, d.r * 1.6, Math.max(0.6, d.r * 0.75 * d.life), 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 3. Soft melting snow drift at the very bottom edge (never blocks UI)
+    const meltWave = 0.011 + (Math.sin(frame * 0.008) + 1) * 0.007;
+    let hasSnow = false;
+    for (let c = 0; c < cols; c++) {
+      if (driftCols[c] > 0) {
+        driftCols[c] = Math.max(0, driftCols[c] - meltWave);
+        if (driftCols[c] > 0.15) hasSnow = true;
+      }
+    }
+
+    if (hasSnow) {
+      const step = w / (cols - 1);
+      const grad = ctx.createLinearGradient(0, h - maxPile - 2, 0, h);
+      grad.addColorStop(0, "rgba(235, 249, 255, 0.52)");
+      grad.addColorStop(1, "rgba(255, 255, 255, 0.16)");
+
+      ctx.beginPath();
+      ctx.moveTo(0, h);
+      ctx.lineTo(0, h - driftCols[0]);
+      for (let c = 0; c < cols - 1; c++) {
+        const x1 = c * step;
+        const y1 = h - driftCols[c];
+        const x2 = (c + 1) * step;
+        const y2 = h - driftCols[c + 1];
+        const mx = (x1 + x2) * 0.5;
+        const my = (y1 + y2) * 0.5;
+        ctx.quadraticCurveTo(x1, y1, mx, my);
+      }
+      ctx.lineTo(w, h - driftCols[cols - 1]);
+      ctx.lineTo(w, h);
+      ctx.closePath();
+      ctx.fillStyle = grad;
+      ctx.fill();
+    }
+  };
+  loop();
+}
+
 /* ===========================
    CATALOG FILTERING & RENDER
    =========================== */
@@ -1666,6 +1843,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   heroTimer = setInterval(() => updateHeroStage(heroIndex + 1), 5000);
   startDispatchCountdown();
   initCyberCanvas();
+  initHolidaySnow();
   renderCatalog();
   renderReadyPacks();
   initPackBuilder();
