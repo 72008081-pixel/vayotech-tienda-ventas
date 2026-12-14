@@ -25,7 +25,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;1,800;1,900&family=Road+Rage&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="styles.css?v=2026d" />
+  <link rel="stylesheet" href="styles.css?v=2026e" />
 
   <!-- JSONLD:START -->
   <script type="application/ld+json">
@@ -670,19 +670,10 @@
   <script>
     window.VAYOTECH_N8N_WEBHOOK = "https://cuba04.app.n8n.cloud/webhook/vayotech-pedidos";
   </script>
-  <script src="data/catalog-bundle.js?v=2026d" defer></script>
-  <script src="app.js?v=2026d" defer></script>
+  <script src="data/catalog-bundle.js?v=2026e" defer></script>
+  <script src="app.js?v=2026e" defer></script>
 </head>
-<body>
-  <!-- NEON DEVELOPER PORTAL ICON (ALWAYS ON TOP OF EVERYTHING) -->
-  <button id="devPortalBtn" type="button" class="dev-neon-fab" aria-label="Acceso Panel de Desarrollador Vayotech" title="Panel de Desarrollador">
-    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <circle cx="12" cy="7.5" r="3.6" />
-      <path d="M5.2 19.5c.8-3.7 3.3-5.7 6.8-5.7s6 2 6.8 5.7" />
-    </svg>
-    <span class="dev-neon-dot" aria-hidden="true"></span>
-  </button>
-
+<body data-vayotech-mode="store">
   <div class="cyber-backdrop" aria-hidden="true"></div>
   <canvas id="bgParticlesCanvas" class="bg-particles-canvas" aria-hidden="true"></canvas>
   <canvas id="snowCanvas" class="snow-canvas" aria-hidden="true"></canvas>
@@ -695,7 +686,7 @@
     </span>
     <span class="ticker-delivery">DELIVERY CUSCO S/ 3.00 · ENVÍOS PERÚ</span>
     <button id="openNameChipBtn" type="button" class="ticker-chip">
-      👋 <span id="greetingChipLabel">Mi Perfil / Código VIP</span>
+      👋 <span id="greetingChipLabel">Personalizar atención</span>
     </button>
   </div>
 
@@ -1034,6 +1025,7 @@
             <span class="loc-pill">📍 Av. Velasco Astete / Aeropuerto</span>
             <span class="loc-pill">📍 Santiago / Puente Grau</span>
             <span class="loc-pill">📍 Av. La Cultura / Porras</span>
+            <span class="loc-pill loc-pill-all">📍 En absolutamente todo el Cusco y distritos cercanos (previa coordinación para el precio del delivery)</span>
           </div>
         </div>
 
@@ -1131,11 +1123,6 @@
           <strong>TOTAL ESTIMADO:</strong><strong id="cartTotalText" style="color:var(--yellow);">S/ 0.00</strong>
         </div>
       </div>
-      <div style="display:flex; gap:6px; align-items:center;">
-        <button id="cartOpenVipBtn" type="button" class="btn-mini" style="width:100%; height:34px; justify-content:center; border-color:rgba(245,255,117,0.4); color:var(--yellow);">
-          🎟️ <span id="cartVipBtnLabel">¿Tienes un código de descuento de S/ 15?</span>
-        </button>
-      </div>
       <input id="checkoutNameInput" type="text" maxlength="60" placeholder="Tu nombre (opcional)" class="cyber-input" aria-label="Tu nombre" />
       <input id="checkoutPhoneInput" type="tel" maxlength="20" placeholder="Tu WhatsApp / celular (opcional)" class="cyber-input" aria-label="Tu celular" />
       <select id="checkoutDeliverySelect" class="cyber-select" aria-label="Punto de entrega">
@@ -1152,6 +1139,7 @@
         <option value="cusco:Av. Velasco Astete / Aeropuerto">Cusco · Velasco Astete / Aeropuerto (+S/ 3.00)</option>
         <option value="cusco:Santiago / Puente Grau">Cusco · Santiago / Puente Grau (+S/ 3.00)</option>
         <option value="cusco:Av. La Cultura / Porras">Cusco · Av. La Cultura / Porras (+S/ 3.00)</option>
+        <option value="cusco_coord:Todo el Cusco y distritos cercanos">Todo el Cusco y distritos cercanos (Delivery por coordinar)</option>
         <option value="nacional:Envío Nacional Shalom / Olva">Envío Nacional · Shalom / Olva (Por coordinar)</option>
       </select>
       <select id="checkoutPaymentSelect" class="cyber-select" aria-label="Método de pago">
@@ -1195,24 +1183,23 @@
     </div>
   </div>
 
-  <!-- USER PROFILE & VIP DISCOUNT MODAL -->
-  <div id="nameModalBackdrop" class="overlay-backdrop" role="dialog" aria-modal="true" aria-label="Panel de usuario y código de descuento" aria-hidden="true">
+  <!-- USER PROFILE MODAL (BUYER VIEW) -->
+  <div id="nameModalBackdrop" class="overlay-backdrop" role="dialog" aria-modal="true" aria-label="Personalizar atención" aria-hidden="true">
     <div class="modal-card is-sm">
-      <button id="closeNameModalBtn" type="button" class="close-x" aria-label="Cerrar panel de usuario">✕</button>
-      <span class="sec-kicker">PANEL DE USUARIO VAYOTECH</span>
-      <h3 class="sec-title" style="font-size:22px; margin-bottom:4px;">👋 Bienvenido a Vayotech</h3>
-      <p class="sec-sub" style="margin-bottom:14px;">Ingresa tu nombre para personalizar tu atención y, si recibiste un <strong>código de descuento VIP de S/ 15</strong>, actívalo aquí:</p>
+      <button id="closeNameModalBtn" type="button" class="close-x" aria-label="Cerrar ventana de nombre">✕</button>
+      <h3 class="sec-title" style="font-size:22px; margin-bottom:4px;">👋 Personalizar Atención</h3>
+      <p class="sec-sub" style="margin-bottom:14px;">Tu nombre se incluirá automáticamente en tus cotizaciones y pedidos por WhatsApp.</p>
       <form id="nameForm" style="display:flex; flex-direction:column; gap:10px;">
         <div>
           <label for="clientNameInput" class="field-lbl">Tu nombre</label>
           <input id="clientNameInput" type="text" maxlength="60" required class="cyber-input" placeholder="Ej. Carlos, Andrea..." aria-label="Tu nombre" />
         </div>
-        <div>
-          <label for="clientPromoCodeInput" class="field-lbl">🎟️ Código de descuento de S/ 15 (opcional)</label>
-          <input id="clientPromoCodeInput" type="text" maxlength="24" class="cyber-input" placeholder="Ej. VAYO-15-XXXX" autocomplete="off" style="text-transform:uppercase; letter-spacing:0.06em;" aria-label="Código de descuento" />
+        <div id="promoCodeFieldWrap" style="display:none;">
+          <label for="clientPromoCodeInput" class="field-lbl">Código promocional</label>
+          <input id="clientPromoCodeInput" type="text" maxlength="24" class="cyber-input" placeholder="Código recibido" autocomplete="off" style="text-transform:uppercase; letter-spacing:0.06em;" aria-label="Código promocional" />
           <div id="promoCodeFeedback" class="promo-feedback" aria-live="polite"></div>
         </div>
-        <button type="submit" class="btn-cyber-primary" style="width:100%; justify-content:center;">Guardar y Aplicar</button>
+        <button type="submit" class="btn-cyber-primary" style="width:100%; justify-content:center;">Guardar Nombre</button>
       </form>
     </div>
   </div>
@@ -1243,93 +1230,16 @@
     </div>
   </div>
 
-  <!-- DEVELOPER AUTH MODAL -->
-  <div id="devAuthBackdrop" class="overlay-backdrop" role="dialog" aria-modal="true" aria-label="Acceso restringido desarrollador" aria-hidden="true">
-    <div class="modal-card is-sm" style="border-color:rgba(255,0,153,0.55);">
-      <button id="closeDevAuthBtn" type="button" class="close-x" aria-label="Cerrar acceso desarrollador">✕</button>
-      <span class="sec-kicker" style="color:var(--magenta);">ACCESO EXCLUSIVO · VAYOTECH DEV</span>
-      <h3 class="sec-title" style="font-size:24px; margin-bottom:4px;">🔐 Panel de Desarrollador</h3>
-      <p class="sec-sub" style="margin-bottom:14px;">Ingresa tu contraseña maestra para ver personas en línea, responder comentarios y gestionar tus 10 códigos VIP.</p>
-      <form id="devAuthForm" style="display:flex; flex-direction:column; gap:10px;">
-        <input id="devPasswordInput" type="password" maxlength="64" required class="cyber-input" placeholder="Contraseña maestra..." autocomplete="current-password" aria-label="Contraseña de desarrollador" />
-        <div id="devAuthError" class="promo-feedback is-error" style="display:none;"></div>
-        <button type="submit" class="btn-cyber-primary" style="width:100%; justify-content:center;">⚡ Desbloquear Panel</button>
-      </form>
-    </div>
-  </div>
-
-  <!-- DEVELOPER DASHBOARD MODAL -->
-  <div id="devPanelBackdrop" class="overlay-backdrop" role="dialog" aria-modal="true" aria-label="Panel de Desarrollador Vayotech" aria-hidden="true">
-    <div class="modal-card dev-panel-card">
-      <button id="closeDevPanelBtn" type="button" class="close-x" aria-label="Cerrar panel desarrollador">✕</button>
-      <div class="dev-panel-head">
-        <div>
-          <span class="sec-kicker" style="color:var(--cyan);">VAYOTECH DEV CONSOLE · EN VIVO</span>
-          <h3 class="sec-title" style="font-size:26px; margin:2px 0 0;">PANEL DE <span class="neon-c">DESARROLLADOR</span></h3>
-        </div>
-        <button id="devLogoutBtn" type="button" class="btn-mini" style="border-color:rgba(255,0,153,0.45); color:#ff85cf; margin-right:38px;">🔒 Cerrar sesión</button>
-      </div>
-
-      <div class="dev-tabs" role="tablist">
-        <button type="button" class="dev-tab active" data-dev-tab="online">📡 En Línea (<span id="devTabOnlineCount">1</span>)</button>
-        <button type="button" class="dev-tab" data-dev-tab="comments">💬 Comentarios (<span id="devTabCommentsCount">0</span>)</button>
-        <button type="button" class="dev-tab" data-dev-tab="coupons">🎟️ 10 Códigos S/ 15</button>
-      </div>
-
-      <!-- TAB 1: ONLINE PRESENCE -->
-      <div id="devTabOnline" class="dev-tab-pane is-active">
-        <div class="dev-kpi-row">
-          <div class="dev-kpi-card">
-            <span class="dev-kpi-lbl">Personas viendo la página ahora</span>
-            <div class="dev-kpi-big"><span class="pulse-dot" style="display:inline-block; margin-right:8px;"></span><span id="devOnlineNumber">1</span></div>
-            <span id="devSyncModeLabel" class="dev-kpi-sub">Modo: Local / Pestañas activas</span>
-          </div>
-          <div class="dev-kpi-card">
-            <span class="dev-kpi-lbl">Comentarios públicos totales</span>
-            <div class="dev-kpi-big" id="devCommentsTotalKpi" style="color:var(--yellow);">0</div>
-            <span class="dev-kpi-sub" id="devPendingRepliesKpi">0 sin responder</span>
-          </div>
-        </div>
-
-        <div class="dev-box">
-          <strong style="font-size:13px; color:var(--cyan); display:block; margin-bottom:6px;">🟢 Sesiones activas detectadas</strong>
-          <div id="devActiveSessionsList" class="dev-sessions-list"></div>
-        </div>
-
-        <div class="dev-box" style="margin-top:12px;">
-          <strong style="font-size:13px; color:var(--yellow); display:block; margin-bottom:4px;">☁️ Sincronización Global Multi-Dispositivo (Opcional · Gratis con Firebase)</strong>
-          <p class="sec-sub" style="font-size:12px; margin-bottom:10px;">
-            GitHub Pages es estático. Para ver personas en línea desde <strong>otros celulares/PCs</strong> y compartir comentarios globalmente en tiempo real, pega aquí la URL de tu Firebase Realtime Database (ej. <code>https://tu-proyecto-default-rtdb.firebaseio.com</code>) y guárdala:
-          </p>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <input id="devCloudUrlInput" type="url" class="cyber-input" style="flex:1; min-width:220px;" placeholder="https://tu-proyecto-default-rtdb.firebaseio.com" />
-            <button id="devSaveCloudBtn" type="button" class="btn-add-stock" style="height:42px; padding:0 16px;">Conectar Nube</button>
-            <button id="devClearCloudBtn" type="button" class="btn-mini" style="height:42px;">Desconectar</button>
-          </div>
-          <div id="devCloudStatus" class="promo-feedback" style="margin-top:6px;"></div>
-        </div>
-      </div>
-
-      <!-- TAB 2: COMMENTS MANAGEMENT & REPLIES -->
-      <div id="devTabComments" class="dev-tab-pane">
-        <p class="sec-sub" style="margin-bottom:10px;">Aquí aparecen todos los comentarios publicados por los visitantes (positivos, neutros o negativos). Escribe tu respuesta oficial de VAYOTECH debajo de cualquiera:</p>
-        <div id="devCommentsManagerList" class="dev-comments-list"></div>
-      </div>
-
-      <!-- TAB 3: 10 EXCLUSIVE S/ 15 DISCOUNT CODES -->
-      <div id="devTabCoupons" class="dev-tab-pane">
-        <p class="sec-sub" style="margin-bottom:10px;">Estos <strong>10 códigos exclusivos de S/ 15.00</strong> solo son visibles para ti dentro de este panel. Cópialos o envíalos por WhatsApp únicamente a las personas que tú elijas:</p>
-        <div id="devCouponsList" class="dev-coupons-grid"></div>
-      </div>
-    </div>
-  </div>
-
   <!-- DESKTOP FLOATING LAUNCHERS -->
   <button id="openChatBtn" type="button" class="desktop-float-chat" aria-label="Abrir Asesor IA KZ">
     <img src="images/brand/vayotech_koala_logo.webp" width="26" height="26" alt="" style="width:26px; height:26px; border-radius:50%;" />
     <span>Asesor IA KZ</span>
   </button>
-  <a href="https://wa.me/51933685462?text=Hola%20Vayotech%2C%20estoy%20en%20la%20tienda%20web%20Vayotech%20y%20quiero%20hacer%20un%20pedido." target="_blank" rel="noopener" class="desktop-float-wa" aria-label="WhatsApp directo Vayotech">
+  <button id="desktopFloatCartBtn" type="button" class="desktop-float-cart" aria-label="Abrir carrito de compras" title="Ver mi carrito">
+    <span>🛒</span>
+    <span id="floatCartCountBadge" class="float-cart-badge">0</span>
+  </button>
+  <a href="https://wa.me/51933685462?text=Hola%20Vayotech%2C%20estoy%20en%20la%20tienda%20web%20Vayotech%20y%20quiero%20hacer%20un%20pedido." target="_blank" rel="noopener" class="desktop-float-wa" aria-label="WhatsApp directo Vayotech" title="Consultar por WhatsApp">
     💬
   </a>
 

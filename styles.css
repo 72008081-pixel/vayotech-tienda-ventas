@@ -126,7 +126,7 @@ a {
 .topbar-ticker {
   background: linear-gradient(90deg, #050b1c 0%, #14082b 50%, #050b1c 100%);
   border-bottom: 1px solid rgba(0, 229, 255, 0.25);
-  padding: 7px 56px 7px 12px;
+  padding: 7px 12px;
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -137,6 +137,10 @@ a {
   justify-content: center;
   gap: 8px 16px;
   text-align: center;
+}
+
+body[data-vayotech-mode="admin"] .topbar-ticker {
+  padding-right: 56px;
 }
 
 .ticker-live {
@@ -1508,6 +1512,13 @@ a {
   color: #cffafe;
 }
 
+.loc-pill-all {
+  background: linear-gradient(90deg, rgba(0, 229, 255, 0.14), rgba(245, 255, 117, 0.12));
+  border-color: rgba(245, 255, 117, 0.48);
+  color: #f5ff75;
+  font-weight: 700;
+}
+
 .owner-box {
   margin-top: 22px;
   text-align: center;
@@ -1618,6 +1629,10 @@ a {
   display: none;
 }
 
+.desktop-float-cart {
+  display: none;
+}
+
 .desktop-float-wa {
   display: none;
 }
@@ -1642,6 +1657,48 @@ a {
     box-shadow: 0 0 22px rgba(0, 229, 255, 0.28);
   }
 
+  .desktop-float-cart {
+    position: fixed;
+    bottom: 20px;
+    right: 84px;
+    z-index: 45;
+    width: 54px;
+    height: 54px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #00e5ff, #00b4d8);
+    color: var(--bg-deep);
+    font-size: 21px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0 24px rgba(0, 229, 255, 0.45);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .desktop-float-cart:hover {
+    transform: translateY(-2px) scale(1.05);
+    box-shadow: 0 0 30px rgba(0, 229, 255, 0.72);
+  }
+
+  .float-cart-badge {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: var(--magenta);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid var(--bg-deep);
+    box-shadow: 0 0 10px rgba(255, 0, 153, 0.65);
+  }
+
   .desktop-float-wa {
     position: fixed;
     bottom: 20px;
@@ -1652,6 +1709,7 @@ a {
     border-radius: 50%;
     background: var(--emerald);
     color: var(--bg-deep);
+    font-size: 22px;
     display: inline-flex;
     align-items: center;
     justify-content: center;

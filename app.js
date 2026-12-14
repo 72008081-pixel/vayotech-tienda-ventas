@@ -391,6 +391,7 @@ function renderCart() {
   const entries = Object.entries(cart).filter(([, q]) => q > 0);
   const totalCount = entries.reduce((sum, [, q]) => sum + q, 0);
   if ($("#cartCountBadge")) $("#cartCountBadge").textContent = totalCount;
+  if ($("#floatCartCountBadge")) $("#floatCartCountBadge").textContent = totalCount;
   if ($("#drawerCount")) $("#drawerCount").textContent = totalCount;
   if ($("#mobileCartLabel")) $("#mobileCartLabel").textContent = `Carrito (${totalCount})`;
 
@@ -1432,18 +1433,17 @@ function handleChatQuery(rawText) {
    VIP CODES, PUBLIC REVIEWS & DEVELOPER CONSOLE
    =========================== */
 function updateVipUiBadges() {
+  const isAdminMode = document.body?.dataset?.vayotechMode === "admin";
   const chip = $("#greetingChipLabel");
   if (chip) {
     if (clientName && activePromoCode) chip.textContent = `Hola, ${clientName} · 🎟️ -S/ 15`;
     else if (clientName) chip.textContent = `Hola, ${clientName}`;
     else if (activePromoCode) chip.textContent = `🎟️ Código VIP -S/ 15`;
-    else chip.textContent = "Mi Perfil / Código VIP";
+    else chip.textContent = "Personalizar atención";
   }
-  const cartVipLabel = $("#cartVipBtnLabel");
-  if (cartVipLabel) {
-    cartVipLabel.textContent = activePromoCode
-      ? `Código VIP activo: ${activePromoCode} (-S/ 15) · Cambiar`
-      : "¿Tienes un código de descuento de S/ 15?";
+  const promoWrap = $("#promoCodeFieldWrap");
+  if (promoWrap) {
+    promoWrap.style.display = isAdminMode || Boolean(activePromoCode) ? "block" : "none";
   }
 }
 
@@ -1773,7 +1773,7 @@ function renderDevCoupons() {
     .map((code, i) => {
       const isSent = Boolean(notes[code]);
       const waText = encodeURIComponent(
-        `🎟️ ¡Hola! Te regalo un código VIP exclusivo de VAYOTECH IMPORT CUSCO de S/ 15.00 de descuento: *${code}*\n\nÚsalo en https://72008081-pixel.github.io/vayotech-tienda-ventas/ abriendo "Mi Perfil / Código VIP" arriba en la página.`
+        `🎟️ ¡Hola! Te regalo un código VIP exclusivo de VAYOTECH IMPORT CUSCO de S/ 15.00 de descuento: *${code}*\n\nIngresa con este enlace directo y se aplicará automáticamente en tu carrito:\nhttps://72008081-pixel.github.io/vayotech-tienda-ventas/?vip=${code}`
       );
       return `
         <div class="dev-coupon-card ${isSent ? "is-sent" : ""}">
@@ -1814,11 +1814,19 @@ document.addEventListener("DOMContentLoaded", async () => {
   await loadCatalog();
   cart = readCart();
 
-  const savedPromo = normalizePromoCode(localStorage.getItem("vt_promo_code") || "");
-  if (savedPromo && isValidVipCode(savedPromo)) {
-    activePromoCode = savedPromo;
-  } else if (savedPromo) {
-    localStorage.removeItem("vt_promo_code");
+  const urlParams = new URLSearchParams(window.location.search);
+  const urlVip = normalizePromoCode(urlParams.get("vip") || "");
+  if (urlVip && isValidVipCode(urlVip)) {
+    activePromoCode = urlVip;
+    localStorage.setItem("vt_promo_code", urlVip);
+    setTimeout(() => showToast(`🎟️ ¡Código VIP ${urlVip} (-S/ 15.00) activado en tu carrito!`), 500);
+  } else {
+    const savedPromo = normalizePromoCode(localStorage.getItem("vt_promo_code") || "");
+    if (savedPromo && isValidVipCode(savedPromo)) {
+      activePromoCode = savedPromo;
+    } else if (savedPromo) {
+      localStorage.removeItem("vt_promo_code");
+    }
   }
 
   publicReviews = readLocalReviews();
@@ -1998,6 +2006,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   // Cart & Modals wiring
   $("#openCartBtn")?.addEventListener("click", () => openOverlay($("#cartDrawer"), "#closeCartBtn"));
+  $("#desktopFloatCartBtn")?.addEventListener("click", () => openOverlay($("#cartDrawer"), "#closeCartBtn"));
   $("#mobileCartBtn")?.addEventListener("click", () => openOverlay($("#cartDrawer"), "#closeCartBtn"));
   $("#closeCartBtn")?.addEventListener("click", closeAllOverlays);
   $("#cartBackdrop")?.addEventListener("click", closeAllOverlays);
