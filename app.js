@@ -164,6 +164,14 @@ function showToast(msg) {
   showToast._t = setTimeout(() => el.classList.remove("show"), 2600);
 }
 
+function trackGA(eventName, params = {}) {
+  try {
+    if (typeof window.gtag === "function") {
+      window.gtag("event", eventName, params);
+    }
+  } catch {}
+}
+
 function sendN8nEvent(payload) {
   const url = window.VAYOTECH_N8N_WEBHOOK;
   if (!url) return;
@@ -317,6 +325,11 @@ function addToCart(id, qtyToAdd = 1) {
   cart[id] = current + qtyToAdd;
   saveCart();
   renderCart();
+  trackGA("add_to_cart", {
+    currency: "PEN",
+    value: p.price * qtyToAdd,
+    items: [{ item_id: p.id, item_name: p.name, item_category: p.storeCategory, price: p.price, quantity: qtyToAdd }]
+  });
   showToast(`✓ ${p.name} agregado al carrito`);
   return true;
 }
@@ -341,6 +354,11 @@ function addPackAtomic(ids) {
   }
   saveCart();
   renderCart();
+  trackGA("add_to_cart", {
+    currency: "PEN",
+    item_list_name: "Pack Combo",
+    items: ids.map((id) => ({ item_id: id }))
+  });
   showToast("✓ Pack completo agregado al carrito");
   return true;
 }
@@ -517,6 +535,13 @@ function submitCartWhatsApp() {
     paymentMethod: payment,
     total,
     timestamp: new Date().toISOString()
+  });
+
+  trackGA("begin_checkout", {
+    currency: "PEN",
+    value: total,
+    coupon: vipDiscount > 0 ? activePromoCode : undefined,
+    items: orderItems.map((i) => ({ item_name: i.name, price: i.price, quantity: i.qty }))
   });
 
   const discountLines = [];
@@ -1003,6 +1028,11 @@ function openDetailModal(id) {
   if (!p) return;
   const body = $("#detailModalBody");
   if (!body) return;
+  trackGA("view_item", {
+    currency: "PEN",
+    value: p.price,
+    items: [{ item_id: p.id, item_name: p.name, item_category: p.storeCategory, price: p.price }]
+  });
 
   const views = [
     { label: "🎧 Vista 3D", src: p.cutout, w: p.cutoutW, h: p.cutoutH },
@@ -1248,6 +1278,11 @@ function initPackBuilder() {
       paymentMethod: "Por coordinar en WhatsApp",
       total: finalTotal + DELIVERY_CUSCO_FEE,
       timestamp: new Date().toISOString()
+    });
+    trackGA("begin_checkout", {
+      currency: "PEN",
+      value: finalTotal,
+      item_list_name: "Pack Personalizado"
     });
     const listText = items.map((p) => `• 1x ${p.name} (${money(p.id === "27_estuche_kz" ? 10 : p.price)})`).join("\n");
     const extraLines = [];
