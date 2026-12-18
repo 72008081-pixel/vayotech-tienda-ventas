@@ -559,7 +559,7 @@
               "@type": "Offer",
               "priceCurrency": "PEN",
               "price": "30.00",
-              "availability": "https://schema.org/InStock",
+              "availability": "https://schema.org/PreOrder",
               "url": "https://72008081-pixel.github.io/vayotech-tienda-ventas/?modelo=24_cable_kz_silver"
             }
           }
@@ -893,11 +893,11 @@
 
       <!-- Stock Tabs -->
       <div class="tabs-row" role="tablist" aria-label="Filtrar por disponibilidad">
-        <button type="button" data-tab="all" class="tab-pill active">
+        <button type="button" data-tab="all" class="tab-pill">
           <span>✨ Todos (Stock primero)</span>
           <span id="badgeTabAll" class="tab-count">29</span>
         </button>
-        <button type="button" data-tab="stock" class="tab-pill">
+        <button type="button" data-tab="stock" class="tab-pill active">
           <span>⚡ Stock Cusco Hoy</span>
           <span id="badgeTabStock" class="tab-count">16</span>
         </button>
@@ -1135,19 +1135,20 @@
       <input id="checkoutNameInput" type="text" maxlength="60" placeholder="Tu nombre (opcional)" class="cyber-input" aria-label="Tu nombre" />
       <input id="checkoutPhoneInput" type="tel" maxlength="20" placeholder="Tu WhatsApp / celular (opcional)" class="cyber-input" aria-label="Tu celular" />
       <select id="checkoutDeliverySelect" class="cyber-select" aria-label="Punto de entrega">
-        <option value="cusco:Real Plaza Cusco">Cusco · Real Plaza (+S/ 3.00)</option>
-        <option value="cusco:Plaza de Armas Cusco">Cusco · Plaza de Armas (+S/ 3.00)</option>
-        <option value="cusco:UNSAAC Puerta Principal">Cusco · UNSAAC Puerta Principal (+S/ 3.00)</option>
-        <option value="cusco:Plaza Túpac Amaru / Wanchaq">Cusco · Plaza Túpac Amaru / Wanchaq (+S/ 3.00)</option>
-        <option value="cusco:Magisterio">Cusco · Magisterio (+S/ 3.00)</option>
-        <option value="cusco:San Sebastián">Cusco · San Sebastián (+S/ 3.00)</option>
-        <option value="cusco:San Jerónimo">Cusco · San Jerónimo (+S/ 3.00)</option>
-        <option value="cusco:Larapa / UAC">Cusco · Larapa / UAC (+S/ 3.00)</option>
-        <option value="cusco:Óvalo Pachacútec">Cusco · Óvalo Pachacútec (+S/ 3.00)</option>
-        <option value="cusco:Terminal Terrestre Cusco">Cusco · Terminal Terrestre (+S/ 3.00)</option>
-        <option value="cusco:Av. Velasco Astete / Aeropuerto">Cusco · Velasco Astete / Aeropuerto (+S/ 3.00)</option>
-        <option value="cusco:Santiago / Puente Grau">Cusco · Santiago / Puente Grau (+S/ 3.00)</option>
-        <option value="cusco:Av. La Cultura / Porras">Cusco · Av. La Cultura / Porras (+S/ 3.00)</option>
+        <option value="gratis:Real Plaza Cusco">Cusco · Real Plaza (Entrega GRATIS S/ 0.00)</option>
+        <option value="gratis:UNSAAC Puerta Principal">Cusco · UNSAAC Puerta Principal (Entrega GRATIS S/ 0.00)</option>
+        <option value="gratis:Plaza San Francisco / Plaza de Armas">Cusco · Plaza San Francisco / Armas (Entrega GRATIS S/ 0.00)</option>
+        <option value="gratis:Óvalo Libertadores">Cusco · Óvalo Libertadores (Entrega GRATIS S/ 0.00)</option>
+        <option value="cusco:Plaza Túpac Amaru / Wanchaq">Cusco · Plaza Túpac Amaru / Wanchaq (Delivery +S/ 3.00)</option>
+        <option value="cusco:Magisterio">Cusco · Magisterio (Delivery +S/ 3.00)</option>
+        <option value="cusco:San Sebastián">Cusco · San Sebastián (Delivery +S/ 3.00)</option>
+        <option value="cusco:San Jerónimo">Cusco · San Jerónimo (Delivery +S/ 3.00)</option>
+        <option value="cusco:Larapa / UAC">Cusco · Larapa / UAC (Delivery +S/ 3.00)</option>
+        <option value="cusco:Óvalo Pachacútec">Cusco · Óvalo Pachacútec (Delivery +S/ 3.00)</option>
+        <option value="cusco:Terminal Terrestre Cusco">Cusco · Terminal Terrestre (Delivery +S/ 3.00)</option>
+        <option value="cusco:Av. Velasco Astete / Aeropuerto">Cusco · Velasco Astete / Aeropuerto (Delivery +S/ 3.00)</option>
+        <option value="cusco:Santiago / Puente Grau">Cusco · Santiago / Puente Grau (Delivery +S/ 3.00)</option>
+        <option value="cusco:Av. La Cultura / Porras">Cusco · Av. La Cultura / Porras (Delivery +S/ 3.00)</option>
         <option value="cusco_coord:Todo el Cusco y distritos cercanos">Todo el Cusco y distritos cercanos (Delivery por coordinar)</option>
         <option value="nacional:Envío Nacional Shalom / Olva">Envío Nacional · Shalom / Olva (Por coordinar)</option>
       </select>

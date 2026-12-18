@@ -64,15 +64,15 @@ const READY_PACKS = [
     extraDiscount: 10,
     cycleMin: 240,
     offsetMin: 91,
-    ids: ["28_kz_castor_pro_2", "24_cable_kz_silver", "27_estuche_kz"],
-    desc: "KZ Castor Pro 2 Planar + Cable Plateado KZ + Estuche Rígido KZ (S/ 10) + S/ 10.00 OFF extra de combo. Nivel de estudio."
+    ids: ["28_kz_castor_pro_2", "23_cable_kz_cobre", "27_estuche_kz"],
+    desc: "KZ Castor Pro 2 Planar + Cable de Cobre KZ + Estuche Rígido KZ (S/ 10) + S/ 10.00 OFF extra de combo. Nivel de estudio."
   }
 ];
 
 let CATALOG = null;
 let PRODUCTS = [];
 let cart = {};
-let activeTab = "all";       // "all" | "stock" | "preorder"
+let activeTab = "stock";       // "all" | "stock" | "preorder"
 let activeCategory = "all";  // "all" | "iem" | "tws" | "cables" | "accesorios" | "new2026"
 let activeBudget = "all";    // "all" | "0-50" | "50-90" | "90-150" | "150+"
 let activeConn = "all";      // "all" | "jack35" | "usbc" | "bluetooth"
@@ -477,14 +477,15 @@ function renderCart() {
     $("#cartVipDiscountText").textContent = `-${money(vipDiscount)}`;
   }
 
-  const deliveryVal = $("#checkoutDeliverySelect")?.value || "cusco:Real Plaza Cusco";
+  const deliveryVal = $("#checkoutDeliverySelect")?.value || "gratis:Real Plaza Cusco";
+  const isFreePickup = deliveryVal.startsWith("gratis:") && stockItems.length > 0;
   const isCusco = deliveryVal.startsWith("cusco:") && stockItems.length > 0;
   const deliveryFee = isCusco ? DELIVERY_CUSCO_FEE : 0;
   const total = Math.max(0, subtotal - comboDiscount - vipDiscount) + deliveryFee;
 
   $("#cartSubtotalText").textContent = money(subtotal);
   $("#cartDeliveryText").textContent =
-    stockItems.length === 0 ? "Sin envío hoy (Reserva)" : isCusco ? money(deliveryFee) : "Por coordinar";
+    stockItems.length === 0 ? "Sin envío hoy (Reserva)" : isFreePickup ? "GRATIS (S/ 0.00)" : isCusco ? money(deliveryFee) : "Por coordinar";
   $("#cartTotalText").textContent = money(total);
   updateVipUiBadges();
 }
@@ -511,7 +512,7 @@ function submitCartWhatsApp() {
 
   const comboDiscount = calculateComboDiscount(entries);
   const vipDiscount = activePromoCode && isValidVipCode(activePromoCode) ? Math.min(VIP_DISCOUNT_AMOUNT, Math.max(0, subtotal - comboDiscount)) : 0;
-  const deliveryRaw = $("#checkoutDeliverySelect")?.value || "cusco:Real Plaza Cusco";
+  const deliveryRaw = $("#checkoutDeliverySelect")?.value || "gratis:Real Plaza Cusco";
   const isCusco = deliveryRaw.startsWith("cusco:") && hasStock;
   const deliveryLabel = deliveryRaw.split(":")[1] || deliveryRaw;
   const deliveryFee = isCusco ? DELIVERY_CUSCO_FEE : 0;
