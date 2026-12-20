@@ -2304,3 +2304,303 @@ body.overlay-open .mobile-dock {
     animation: none !important;
   }
 }
+
+/* ===================================================
+   MOBILE & CONVERSION POLISH — 2026-12-20
+   =================================================== */
+.trust-bar-wrap {
+  margin-top: -6px;
+  margin-bottom: 10px;
+}
+
+.trust-bar-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+@media (min-width: 768px) {
+  .trust-bar-grid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+  }
+}
+
+.trust-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(11, 19, 43, 0.85);
+  border: 1px solid rgba(0, 229, 255, 0.22);
+  font-size: 12px;
+}
+
+.trust-item .ti-ico {
+  font-size: 20px;
+  flex-shrink: 0;
+}
+
+.trust-item strong {
+  display: block;
+  color: var(--emerald);
+  font-size: 12px;
+  line-height: 1.2;
+}
+
+.trust-item span {
+  display: block;
+  color: var(--text-sub);
+  font-size: 11px;
+  line-height: 1.3;
+}
+
+.conn-quick-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  border-radius: 999px;
+  background: rgba(6, 8, 23, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.cqt-lbl {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+  padding-left: 6px;
+}
+
+.cqt-btn {
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--text-sub);
+  transition: background 0.15s, color 0.15s;
+}
+
+.cqt-btn.active {
+  background: var(--cyan);
+  color: var(--bg-deep);
+}
+
+.usbc-hint {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(0, 229, 255, 0.1);
+  border: 1px solid rgba(0, 229, 255, 0.35);
+  color: #e0f7ff;
+  font-size: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cart-upsell-box {
+  padding: 10px 14px;
+  border-top: 1px solid rgba(0, 229, 255, 0.22);
+  background: rgba(6, 12, 28, 0.96);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.cart-upsell-title {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--yellow);
+}
+
+.cart-upsell-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 9px;
+  border-radius: 9px;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 11px;
+}
+
+.cart-upsell-row strong {
+  display: block;
+  color: #fff;
+  font-size: 12px;
+}
+
+.cart-upsell-row span {
+  color: var(--emerald);
+  font-weight: 700;
+  font-size: 11px;
+}
+
+.cart-upsell-btn {
+  flex-shrink: 0;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: var(--cyan);
+  color: var(--bg-deep);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+/* Fix badge clipping & price wrapping on ALL screens */
+.tag-skew {
+  clip-path: none !important;
+  border-radius: 6px;
+  white-space: nowrap;
+  font-size: 10px;
+  padding: 4px 9px;
+  letter-spacing: 0.05em;
+}
+
+.stock-pill {
+  white-space: nowrap;
+  font-size: 10px;
+  padding: 4px 9px;
+}
+
+.hero-stage-price {
+  white-space: nowrap !important;
+  flex-shrink: 0;
+  font-size: clamp(26px, 4.2vw, 34px);
+}
+
+.hero-stage-name {
+  font-size: clamp(21px, 3.6vw, 28px);
+}
+
+.mobile-nav-strip {
+  -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 88%, transparent 100%);
+  mask-image: linear-gradient(90deg, #000 0%, #000 88%, transparent 100%);
+  padding-right: 32px;
+}
+
+/* Keep floating AI pill compact on desktop so it doesn't cover cards */
+@media (min-width: 1024px) {
+  .float-ai-btn,
+  .floating-ai-btn,
+  #openChatFloatBtn {
+    transform: scale(0.9);
+    transform-origin: bottom left;
+    bottom: 16px !important;
+    left: 16px !important;
+  }
+}
+
+/* Clean, tight mobile aesthetic (<= 640px) */
+@media (max-width: 640px) {
+  .topbar-ticker {
+    padding: 5px 10px;
+    font-size: 9.5px;
+    gap: 4px 10px;
+  }
+  .hero-section {
+    padding: 16px 0 24px;
+  }
+  .hero-grid {
+    gap: 18px;
+  }
+  .eyebrow-hud {
+    font-size: 9.5px;
+    padding: 4px 10px;
+    clip-path: none;
+    border-radius: 6px;
+  }
+  .hero-svg-title {
+    margin: 8px 0 6px;
+    filter: contrast(1.08);
+  }
+  .hero-svg-title text[fill="#FF0099"] {
+    opacity: 0.28 !important;
+  }
+  .hero-lead {
+    font-size: 13px;
+    line-height: 1.42;
+    margin-bottom: 12px;
+  }
+  .kpi-grid {
+    grid-template-columns: repeat(4, 1fr) !important;
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+  .kpi-box {
+    padding: 8px 6px;
+    text-align: center;
+    border-left-width: 2px;
+  }
+  .kpi-val {
+    font-size: 18px;
+  }
+  .kpi-val.c-magenta {
+    font-size: 14px;
+  }
+  .kpi-lbl {
+    font-size: 8.5px;
+    letter-spacing: 0.02em;
+    line-height: 1.15;
+  }
+  .hero-ctas {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .btn-cyber-primary,
+  .btn-cyber-gold {
+    width: 100%;
+    justify-content: center;
+    clip-path: none !important;
+    border-radius: 11px;
+    height: 44px;
+    font-size: 15px;
+  }
+  .hero-stage {
+    padding: 14px;
+    border-radius: 18px;
+  }
+  .hero-visual-box {
+    height: 190px;
+    margin: 8px 0;
+  }
+  .hero-ring {
+    width: 175px;
+    height: 175px;
+  }
+  .hero-float {
+    max-height: 175px;
+  }
+  .hero-stage-top {
+    flex-wrap: nowrap;
+    overflow: hidden;
+  }
+  .tag-skew {
+    max-width: 60%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .conn-quick-toggle {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .advisor-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 8px !important;
+  }
+  .product-grid {
+    grid-template-columns: 1fr !important;
+    gap: 14px !important;
+  }
+  .modal-card {
+    max-height: 90vh;
+    border-radius: 16px;
+  }
+}

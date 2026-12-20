@@ -19,7 +19,7 @@ DIMS_OUT = REPO_ROOT / "data" / "dimensions.json"
 
 def convert_flyers():
     FLYERS_DST.mkdir(parents=True, exist_ok=True)
-    files = sorted(FLYERS_SRC.glob("*.png"))
+    files = sorted(p for p in FLYERS_SRC.glob("*.png") if not p.name.startswith("00_"))
     if len(files) != 29:
         raise RuntimeError(f"Expected 29 flyer PNGs in {FLYERS_SRC}, found {len(files)}")
     for src in files:

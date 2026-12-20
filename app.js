@@ -418,6 +418,7 @@ function renderCart() {
 
   if (entries.length === 0) {
     container.innerHTML = `<div style="text-align:center; padding:42px 12px; color:var(--text-muted);"><div style="font-size:34px;">🎧</div><strong style="display:block; color:#fff; margin-top:6px;">Tu carrito está vacío</strong><span style="font-size:12px;">Agrega audífonos o arma un pack para coordinar por WhatsApp.</span></div>`;
+    if ($("#cartUpsellBox")) { $("#cartUpsellBox").style.display = "none"; $("#cartUpsellBox").innerHTML = ""; }
     if ($("#cartPromoAlert")) $("#cartPromoAlert").style.display = "none";
     if ($("#cartComboDiscountRow")) $("#cartComboDiscountRow").style.display = "none";
     if ($("#cartVipDiscountRow")) $("#cartVipDiscountRow").style.display = "none";
@@ -488,6 +489,48 @@ function renderCart() {
     stockItems.length === 0 ? "Sin envío hoy (Reserva)" : isFreePickup ? "GRATIS (S/ 0.00)" : isCusco ? money(deliveryFee) : "Por coordinar";
   $("#cartTotalText").textContent = money(total);
   updateVipUiBadges();
+
+  // 1-click Upsell inside Cart Drawer
+  const upsellBox = $("#cartUpsellBox");
+  if (upsellBox) {
+    const hasIemInCart = entries.some(([id]) => {
+      const p = PRODUCTS.find((x) => x.id === id);
+      return p && p.storeCategory === "iem";
+    });
+    const suggestions = [];
+    if (hasIemInCart && !cart["27_estuche_kz"]) {
+      const caseProd = PRODUCTS.find((x) => x.id === "27_estuche_kz");
+      if (caseProd && caseProd.stock > 0) {
+        suggestions.push({ id: "27_estuche_kz", title: "Estuche Rígido KZ", sub: "Promo S/ 10.00 (antes S/ 12) · protege tus cables" });
+      }
+    }
+    if (hasIemInCart && !cart["26_adaptador_usbc"]) {
+      const dacProd = PRODUCTS.find((x) => x.id === "26_adaptador_usbc");
+      if (dacProd && dacProd.stock > 0) {
+        suggestions.push({ id: "26_adaptador_usbc", title: "Adaptador DAC USB-C", sub: "Solo S/ 10.00 · para celulares sin jack 3.5 mm" });
+      }
+    }
+    if (suggestions.length > 0) {
+      upsellBox.style.display = "flex";
+      upsellBox.innerHTML =
+        `<div class="cart-upsell-title">⚡ Completa tu pedido (1 clic)</div>` +
+        suggestions
+          .map(
+            (s) =>
+              `<div class="cart-upsell-row"><div><strong>${escapeHtml(s.title)}</strong><span>${escapeHtml(s.sub)}</span></div><button type="button" class="cart-upsell-btn" data-upsell-add="${s.id}">+ Agregar</button></div>`
+          )
+          .join("");
+      upsellBox.querySelectorAll("[data-upsell-add]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const pid = btn.getAttribute("data-upsell-add");
+          if (pid && addToCart(pid, 1)) showToast("Agregado a tu pedido.");
+        });
+      });
+    } else {
+      upsellBox.style.display = "none";
+      upsellBox.innerHTML = "";
+    }
+  }
 }
 
 function submitCartWhatsApp() {
@@ -2363,5 +2406,23 @@ document.addEventListener("DOMContentLoaded", async () => {
       $("#catalogo")?.scrollIntoView({ behavior: "smooth" });
       $("#searchInput")?.focus();
     }
+  });
+
+  // Advisor quick connector selector (Jack 3.5mm vs USB-C only)
+  const jackBtn = $("#advisorJackBtn");
+  const usbcBtn = $("#advisorUsbcBtn");
+  const usbcHint = $("#advisorUsbcHint");
+  jackBtn?.addEventListener("click", () => {
+    jackBtn.classList.add("active");
+    usbcBtn?.classList.remove("active");
+    if (usbcHint) usbcHint.style.display = "none";
+  });
+  usbcBtn?.addEventListener("click", () => {
+    usbcBtn.classList.add("active");
+    jackBtn?.classList.remove("active");
+    if (usbcHint) usbcHint.style.display = "flex";
+  });
+  $("#quickAddUsbcFromHint")?.addEventListener("click", () => {
+    if (addToCart("26_adaptador_usbc", 1)) openOverlay($("#cartDrawer"), "#closeCartBtn");
   });
 });

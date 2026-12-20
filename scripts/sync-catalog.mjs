@@ -151,14 +151,14 @@ function main() {
     name: "VAYOTECH IMPORT",
     subtitle: "AUDIO HI-FI & ACCESORIOS",
     whatsapp_1: "933 685 462",
-    whatsapp_2: "902 281 572",
-    whatsapp_display: "933 685 462 · 902 281 572",
-    delivery_cusco: "Delivery Cusco S/ 3",
+    whatsapp_2: "",
+    whatsapp_display: "933 685 462",
+    delivery_cusco: "Recojo Cusco S/ 0 · Delivery S/ 3",
     envios_peru: "Envíos a todo el Perú",
     guarantee: "Compra 100% segura · Soporte directo",
     tiktok: "@vayotechstore_peru",
     instagram: "@vayotech_import_peru",
-    facebook: "VAYOTECH IMPORT CUSCO"
+    facebook: "Vayotech Import S A C"
   };
 
   const rawProducts = baseCatalog.products || [];
