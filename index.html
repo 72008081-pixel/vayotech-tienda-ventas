@@ -17,7 +17,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https://*.google-analytics.com https://*.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com; connect-src 'self' https://cuba04.app.n8n.cloud https://*.firebaseio.com https://*.firebasedatabase.app https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com;" />
 
   <title>VAYOTECH IMPORT CUSCO · Audífonos KZ Hi-Fi, Gaming &amp; Accesorios Originales</title>
-  <meta name="description" content="Tienda oficial VAYOTECH IMPORT en Cusco: 29 modelos KZ Hi-Fi, 16 modelos con stock inmediato en Cusco (37 unidades listas hoy), combos, Delivery S/ 3.00 y envíos a todo el Perú." />
+  <meta name="description" content="Tienda oficial VAYOTECH IMPORT en Cusco: 29 modelos KZ Hi-Fi, 16 modelos con stock inmediato en Cusco (37 unidades listas hoy), combos, recojo gratis en Control Cusco, delivery S/ 3–5 según zona y envíos a todo el Perú." />
   <link rel="canonical" href="https://72008081-pixel.github.io/vayotech-tienda-ventas/" />
 
   <meta property="og:type" content="website" />
@@ -680,7 +680,7 @@
     window.VAYOTECH_N8N_WEBHOOK = "https://cuba04.app.n8n.cloud/webhook/vayotech-pedidos";
   </script>
   <script src="data/catalog-bundle.js?v=2026g" defer></script>
-  <script src="app.js?v=2026g" defer></script>
+  <script src="app.js?v=2026h" defer></script>
 </head>
 <body data-vayotech-mode="store">
   <div class="cyber-backdrop" aria-hidden="true"></div>
@@ -693,7 +693,7 @@
       <span class="pulse-dot" aria-hidden="true"></span>
       <span id="tickerStockText">33 UNIDADES EN STOCK CUSCO · 15 MODELOS ENTREGA HOY</span>
     </span>
-    <span class="ticker-delivery">DELIVERY CUSCO S/ 3.00 · ENVÍOS PERÚ</span>
+    <span class="ticker-delivery">DELIVERY CUSCO S/ 3–5 SEGÚN ZONA · ENVÍOS PERÚ</span>
     <button id="openNameChipBtn" type="button" class="ticker-chip">
       👋 <span id="greetingChipLabel">Personalizar atención</span>
     </button>
@@ -836,7 +836,7 @@
     <!-- TRUST BAR CUSCO & PERU -->
     <section class="wrap trust-bar-wrap" aria-label="Garantías Vayotech Import Cusco">
       <div class="trust-bar-grid">
-        <div class="trust-item"><span class="ti-ico">📍</span><div><strong>Recojo GRATIS S/ 0</strong><span>Real Plaza · UNSAAC · San Francisco · Óvalo Libertadores</span></div></div>
+        <div class="trust-item"><span class="ti-ico">📍</span><div><strong>Recojo GRATIS S/ 0</strong><span>Únicamente en Control Cusco</span></div></div>
         <div class="trust-item"><span class="ti-ico">🎧</span><div><strong>Prueba antes de pagar</strong><span>Abres la caja sellada en Cusco y pruebas con tu celular</span></div></div>
         <div class="trust-item"><span class="ti-ico">🚚</span><div><strong>Envíos diarios Perú</strong><span>Shalom y Marvisur con foto de paquete y guía real</span></div></div>
       </div>
@@ -1034,11 +1034,12 @@
     <section id="entregas" class="wrap sec-wrap">
       <div class="two-col">
         <div class="hud-panel">
-          <span class="sec-kicker">ENTREGAS EL MISMO DÍA</span>
-          <h3 class="sec-title" style="font-size:24px;">Puntos de Entrega en Cusco (Delivery S/ 3.00)</h3>
-          <p class="sec-sub">Coordinamos entrega personal o delivery directo revisando el sello original antes de pagar:</p>
+          <span class="sec-kicker">ENTREGAS PREVIA COORDINACIÓN</span>
+          <h3 class="sec-title" style="font-size:24px;">Recojo gratis en Control Cusco · Delivery S/ 3–5</h3>
+          <p class="sec-sub">Recojo sin costo únicamente en Control Cusco. Delivery habitual S/ 3; zonas alejadas S/ 4–5 según distancia y previa coordinación.</p>
           <div class="tag-list">
-            <span class="loc-pill">📍 Real Plaza Cusco</span>
+            <span class="loc-pill">📍 Control Cusco · Recojo gratis</span>
+            <span class="loc-pill">📍 Real Plaza Cusco · Delivery por coordinar</span>
             <span class="loc-pill">📍 Plaza de Armas</span>
             <span class="loc-pill">📍 UNSAAC (Puerta Principal)</span>
             <span class="loc-pill">📍 Plaza Túpac Amaru / Wanchaq</span>
@@ -1146,7 +1147,7 @@
         <div style="display:flex; justify-content:space-between;"><span>Subtotal:</span><strong id="cartSubtotalText">S/ 0.00</strong></div>
         <div id="cartComboDiscountRow" style="display:none; justify-content:space-between; color:var(--emerald);"><span>🔥 Descuento Combo:</span><strong id="cartComboDiscountText">-S/ 0.00</strong></div>
         <div id="cartVipDiscountRow" style="display:none; justify-content:space-between; color:var(--yellow);"><span id="cartVipDiscountLabel">🎟️ Código VIP:</span><strong id="cartVipDiscountText">-S/ 15.00</strong></div>
-        <div style="display:flex; justify-content:space-between;"><span>Delivery Cusco:</span><strong id="cartDeliveryText" style="color:var(--cyan);">S/ 3.00</strong></div>
+        <div style="display:flex; justify-content:space-between;"><span>Recojo / delivery:</span><strong id="cartDeliveryText" style="color:var(--cyan);">S/ 3.00</strong></div>
         <div style="display:flex; justify-content:space-between; font-size:16px; border-top:1px solid var(--border-dim); padding-top:6px;">
           <strong>TOTAL ESTIMADO:</strong><strong id="cartTotalText" style="color:var(--yellow);">S/ 0.00</strong>
         </div>
@@ -1154,21 +1155,10 @@
       <input id="checkoutNameInput" type="text" maxlength="60" placeholder="Tu nombre (opcional)" class="cyber-input" aria-label="Tu nombre" />
       <input id="checkoutPhoneInput" type="tel" maxlength="20" placeholder="Tu WhatsApp / celular (opcional)" class="cyber-input" aria-label="Tu celular" />
       <select id="checkoutDeliverySelect" class="cyber-select" aria-label="Punto de entrega">
-        <option value="gratis:Real Plaza Cusco">Cusco · Real Plaza (Entrega GRATIS S/ 0.00)</option>
-        <option value="gratis:UNSAAC Puerta Principal">Cusco · UNSAAC Puerta Principal (Entrega GRATIS S/ 0.00)</option>
-        <option value="gratis:Plaza San Francisco / Plaza de Armas">Cusco · Plaza San Francisco / Armas (Entrega GRATIS S/ 0.00)</option>
-        <option value="gratis:Óvalo Libertadores">Cusco · Óvalo Libertadores (Entrega GRATIS S/ 0.00)</option>
-        <option value="cusco:Plaza Túpac Amaru / Wanchaq">Cusco · Plaza Túpac Amaru / Wanchaq (Delivery +S/ 3.00)</option>
-        <option value="cusco:Magisterio">Cusco · Magisterio (Delivery +S/ 3.00)</option>
-        <option value="cusco:San Sebastián">Cusco · San Sebastián (Delivery +S/ 3.00)</option>
-        <option value="cusco:San Jerónimo">Cusco · San Jerónimo (Delivery +S/ 3.00)</option>
-        <option value="cusco:Larapa / UAC">Cusco · Larapa / UAC (Delivery +S/ 3.00)</option>
-        <option value="cusco:Óvalo Pachacútec">Cusco · Óvalo Pachacútec (Delivery +S/ 3.00)</option>
-        <option value="cusco:Terminal Terrestre Cusco">Cusco · Terminal Terrestre (Delivery +S/ 3.00)</option>
-        <option value="cusco:Av. Velasco Astete / Aeropuerto">Cusco · Velasco Astete / Aeropuerto (Delivery +S/ 3.00)</option>
-        <option value="cusco:Santiago / Puente Grau">Cusco · Santiago / Puente Grau (Delivery +S/ 3.00)</option>
-        <option value="cusco:Av. La Cultura / Porras">Cusco · Av. La Cultura / Porras (Delivery +S/ 3.00)</option>
-        <option value="cusco_coord:Todo el Cusco y distritos cercanos">Todo el Cusco y distritos cercanos (Delivery por coordinar)</option>
+        <option value="gratis:Control Cusco">Recojo en Control Cusco (GRATIS S/ 0.00)</option>
+        <option value="cusco:Av. La Cultura / zona habitual">Delivery habitual Cusco (S/ 3.00, previa coordinación)</option>
+        <option value="cusco_coord:Otra zona de Cusco">Otra zona de Cusco (S/ 3–5, por confirmar)</option>
+        <option value="cusco_coord:Distritos o zonas alejadas">Zona alejada (S/ 4–5, por confirmar)</option>
         <option value="nacional:Envío Nacional Shalom / Olva">Envío Nacional · Shalom / Olva (Por coordinar)</option>
       </select>
       <select id="checkoutPaymentSelect" class="cyber-select" aria-label="Método de pago">
