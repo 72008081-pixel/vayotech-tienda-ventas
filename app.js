@@ -478,7 +478,7 @@ function renderCart() {
     $("#cartVipDiscountText").textContent = `-${money(vipDiscount)}`;
   }
 
-  const deliveryVal = $("#checkoutDeliverySelect")?.value || "gratis:Real Plaza Cusco";
+  const deliveryVal = $("#checkoutDeliverySelect")?.value || "gratis:Control Cusco";
   const isFreePickup = deliveryVal.startsWith("gratis:") && stockItems.length > 0;
   const isCusco = deliveryVal.startsWith("cusco:") && stockItems.length > 0;
   const deliveryFee = isCusco ? DELIVERY_CUSCO_FEE : 0;
@@ -487,7 +487,7 @@ function renderCart() {
   $("#cartSubtotalText").textContent = money(subtotal);
   $("#cartDeliveryText").textContent =
     stockItems.length === 0 ? "Sin envío hoy (Reserva)" : isFreePickup ? "GRATIS (S/ 0.00)" : isCusco ? money(deliveryFee) : "Por coordinar";
-  $("#cartTotalText").textContent = money(total);
+  $("#cartTotalText").textContent = money(total) + (stockItems.length > 0 && !isFreePickup && !isCusco ? " + envío por confirmar" : "");
   updateVipUiBadges();
 
   // 1-click Upsell inside Cart Drawer
@@ -555,8 +555,10 @@ function submitCartWhatsApp() {
 
   const comboDiscount = calculateComboDiscount(entries);
   const vipDiscount = activePromoCode && isValidVipCode(activePromoCode) ? Math.min(VIP_DISCOUNT_AMOUNT, Math.max(0, subtotal - comboDiscount)) : 0;
-  const deliveryRaw = $("#checkoutDeliverySelect")?.value || "gratis:Real Plaza Cusco";
+  const deliveryRaw = $("#checkoutDeliverySelect")?.value || "gratis:Control Cusco";
   const isCusco = deliveryRaw.startsWith("cusco:") && hasStock;
+  const isFreePickup = deliveryRaw === "gratis:Control Cusco" && hasStock;
+  const deliveryPending = hasStock && !isCusco && !isFreePickup;
   const deliveryLabel = deliveryRaw.split(":")[1] || deliveryRaw;
   const deliveryFee = isCusco ? DELIVERY_CUSCO_FEE : 0;
   const total = Math.max(0, subtotal - comboDiscount - vipDiscount) + deliveryFee;
@@ -600,8 +602,8 @@ function submitCartWhatsApp() {
     "",
     `📦 *Subtotal:* ${money(subtotal)}`,
     ...discountLines,
-    isCusco ? `🛵 *Delivery Cusco:* ${money(deliveryFee)}` : "🚚 *Envío / Entrega:* Por coordinar",
-    `💰 *TOTAL ESTIMADO:* ${money(total)}`,
+    isCusco ? `🛵 *Delivery Cusco:* ${money(deliveryFee)}` : isFreePickup ? "📍 *Recojo en Control Cusco:* GRATIS (S/ 0.00)" : "🚚 *Envío / Entrega:* Por coordinar",
+    `💰 *TOTAL ESTIMADO${deliveryPending ? " (sin delivery por confirmar)" : ""}:* ${money(total)}`,
     "",
     `👤 *Cliente:* ${name}`,
     `📍 *Entrega:* ${deliveryLabel}`,
